@@ -3,17 +3,17 @@
 ## 0.1.1.3 - latest / default
 
 - New ninth engine, BOMBARDINO, added to `EngineMode`; selectable with SHIFT+DATA as `0/9...9/9`.
-- Approved CASE changes: CASE 1 panel layout (HOLD y=133, HOLD OFF y=147, SHIFT+DATA MENU y=163 with font 10); CASE 2 comet (wide head, four phases, HELP! only on an active pad); CASE 3 T-REX B3 (`TrexDanger` LOW/MED/HIGH/EXTREME, immediately audible, rotator cue withdrawn); CASE 4 B2 version label `v0.1.1.3`.
+- Approved panel and visual changes: (1) panel layout (HOLD y=133, HOLD OFF y=147, SHIFT+DATA MENU y=163 with font 10); (2) comet (wide head, four phases, HELP! only on an active pad); (3) T-REX B3 (`TrexDanger` LOW/MED/HIGH/EXTREME, immediately audible, rotator cue withdrawn); (4) B2 version label `v0.1.1.3`.
 - BOMBARDINO animation and audio: large jaw, 45-degree front view, four-phase propellers, 40 ms vortex, smoke, cords-free bombs, HOLD freezes animation; B2 `TAXI/CLIMB/CRUISE/AFTERBR`, B3 `GLIDE/BANK/LOOP/PULLUP`, offsets `0..7`.
 - Right-frame palette updated: `METAL_DARK 0xff465463`, orange frame/title `0xffffc04d`, `PULSE 0xff8bd044`, `SUB 0xff87ceeb`, `PROP_BLADE 0xff253040`, green `SKIN` frame, yellow `RATE 0xfff8ca69`, grey B1 background with orange text and frame.
-- Verification (KOM 397): `201 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
+- Verification: `201 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
 - Artifact SHA-256: `arpeggigator-v0.1.1.3.zip` = `17e24806703a44ebf01475ade039b46fcc6bdc16f25d91a99555e54069b85bfb`; `arpeggigator-v0.1.1.3-lab.so` = `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064`. Both ZIP listings contain exactly six entries under `autorun/`.
 - Delivery: the ZIP is the ready-to-use SD-card package (unzip, copy `autorun/` to the card); the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.1.1.3` are **not yet published**; no HTTP availability is claimed.
 
 ## 0.0.7.12 - stable
 
 - Verified build of the 0.0.7.x line, keeping the native-audio SD-card package and the firmware 1.3.0.12 guard.
-- Verification (KOM 397): `116 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
+- Verification: `116 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
 - Artifact SHA-256: `arpeggigator-v0.0.7.12.zip` = `f43bd10631b4e926138eb3d19819fdaa83b1f97cdf480af027ee83e4b6a56e9f`; `arpeggigator-v0.0.7.12-lab.so` = `054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c`. Both ZIP listings contain exactly six entries under `autorun/`.
 - Delivery: the ZIP is the ready-to-use SD-card package (unzip, copy `autorun/` to the card); the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.0.7.12` are **not yet published**; no HTTP availability is claimed.
 
@@ -48,8 +48,8 @@
 - Moved rotating diagnostics from `/tmp` to volatile `/run` (`/run/arpeggigator-6-events.log*`) so the mod leaves no file outside tmpfs.
 - Added a stop flag for the read-only BPM monitor and a best-effort teardown in `Drop` (stop worker, panic the note state, extinguish pads). Committed firmware hooks cannot be unmapped by the SDK and are gone after the MPC restarts.
 - Physical-safety contract: autorun copies the module to volatile `/run` and installs only `/run` systemd drop-ins with `ExecStopPost` pad cleanup. No change is made under `/etc`, `/data`, `/content` or `/factory`. The console returns to its pre-insertion state after a restart; pulling the card without a restart leaves the running mod loaded until power cycle.
-- `scripts/verify-v070.py` performs 20 explicit PASS/FAIL integrity and safety checks; its report is `docs/VP-0.0.7.0-VERIFY-OUTPUT.md`.
-- Full provenance table (source file -> package entry -> SHA-256) and line-by-line hardware-safety analysis are recorded in `docs/VP-0.0.7.0-*.md`.
+- `scripts/verify-v070.py` performs 20 explicit PASS/FAIL integrity and safety checks; the verifier report records the results.
+- Full provenance table (source file -> package entry -> SHA-256) and line-by-line hardware-safety analysis are recorded in the project's verification documents.
 
 ## 0.0.6.0 UI fixes (0.0.1)
 
@@ -65,7 +65,7 @@
 - MUTATOR: SHIFT+B3 toggles freeze; the caption reports `FRZ ON` / `FRZ OFF`, and the freeze state reaches both audio playback paths. The state is also visible as `FRZ:ON/OFF` in the overlay and `frz=` in the heartbeat.
 - Added rotating diagnostics: atomics on the audio path, one line per second on journal plus `/tmp/arpeggigator-6-events.log` (4 files x 128 KiB). Heartbeat includes `mode/en/hold/l16/frz` and a startup-anchored `idle_ms`.
 - The single-STOP-in-HOLD change was tested and reverted as a regression; STOP keeps v0.0.4.9 semantics.
-- Staging-only feature gates `stage-arp-only` / `stage-melody-only` remain declared but are NOT enabled in the final build.
+- Stage-specific feature gates `stage-arp-only` / `stage-melody-only` remain declared but are NOT enabled in the final build.
 - Deferred: `map_surface_pad`, `PANIC_COUNT`, and the unload-time voice cleanup (see the live handoff).
 
 ## 0.0.4.9

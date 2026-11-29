@@ -4,7 +4,7 @@
 **UI baseline of the overlay:** tag `v0.0.6.0`, commit `b912eed1028c9b9c54a166b36433cd349e782be0`
 **Current source:** branch `feature/0.1.1.3`, files `src/lib.rs`, `src/engine_browser.rs`, `src/splash.rs`, `src/playback.rs`, `src/v8/`
 **DEV/card hash:** `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064`
-**Sources:** the 0.0.7.4 manual (kept as `USERS-MANUAL-0.0.7.4.md`, ARCHIVED), `docs/ROBOCZE-008/03-ZLECENIA/PIGULKA-0.1.1.3-20261129.md`, `FAKTY-OD-0074.md`, KOMUNIKATY 340-392 and 404 (in particular KOM 325, 357, 358, 360, 362, 389, 391, 392, 404), and the source files listed above.
+**Sources:** the 0.0.7.4 manual (kept as `USERS-MANUAL-0.0.7.4.md`, ARCHIVED), the project's working notes and internal specifications, and the source files listed above.
 **Purpose:** a user manual. AI test procedures remain in internal QA documentation only and are not part of this public version.
 **Scope note:** section 4 (Modes) was carried over from the 0.0.7.4 manual in ASCII and has now been updated with all nine modules and fresh DEV LCD-only captures; the older 1200x650 screenshots remain on disk as archived files only. All unusual glyphs in this manual were replaced by ASCII equivalents.
 
@@ -12,9 +12,9 @@
 
 > ### WARNING: Compatibility - read before you insert the card
 >
-> **TESTED / PROVEN:** the 0.0.7.x line was developed and tested in the virtual MPC Sample emulator (QA/DEV) and confirmed on physical AKAI MPC Sample hardware with **firmware 1.3.0.12** (guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f`). Physical confirmation exists for **0.0.7.4** (DEV/QA emulators and physical hardware, `CHANGELOG.md`) and for **0.0.7.12**, accepted for use with the card after physical testing (`KOM 299`). The 0.0.7.x package ships a `native-audio` build targeted at firmware 1.3.0.12 with hook-signature verification. Emulator audio (`MPC_MOD_FEATURES=emulator-audio`) was used only in experimental phases; the release build uses native audio and is firmware-guarded.
+> **TESTED / PROVEN:** the 0.0.7.x line was developed and tested in the virtual MPC Sample emulator (QA/DEV) and confirmed on physical AKAI MPC Sample hardware with **firmware 1.3.0.12** (guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f`). Physical confirmation exists for **0.0.7.4** (DEV/QA emulators and physical hardware, `CHANGELOG.md`) and for **0.0.7.12**, accepted for use with the card after physical testing (internal test records). The 0.0.7.x package ships a `native-audio` build targeted at firmware 1.3.0.12 with hook-signature verification. Emulator audio (`MPC_MOD_FEATURES=emulator-audio`) was used only in experimental phases; the release build uses native audio and is firmware-guarded.
 >
-> **INFERRED (0.1.1.3):** the author reported that this build "works decently" on the physical MPC (`KOM 396`). A single consolidated physical ACK for 0.1.1.3 is not recorded in the files (`KOM 391:67`), so this is an INFERRED field report, not a formal PROVEN hardware sign-off.
+> **INFERRED (0.1.1.3):** the author reported that this build "works decently" on the physical MPC. A single consolidated physical ACK for 0.1.1.3 is not recorded in the internal notes, so this is an INFERRED field report, not a formal PROVEN hardware sign-off.
 >
 > **NOT TESTED:** **No other firmware version**, **no other MPC model**, and **no other operating system or environment** has been tested. A dedicated, consolidated physical acceptance test of 0.1.1.3 is not documented; compatibility outside the documented firmware 1.3.0.12 / MPC Sample combination is **unknown and unverified**.
 >
@@ -104,7 +104,7 @@ The menu covers only the left animation stage; the right information panel, incl
 | **ROTATOR** | Orbit: `PHASE -> STUTTER -> REPEAT -> ORBIT` | Depth: `SHALLOW -> MEDIUM -> DEEP -> CHAOS` |
 | **T-REX** | Chase: `STALK -> HUNT -> CHASE -> FRENZY` | Danger: `LOW -> MED -> HIGH -> EXTREME` (audible immediately) |
 | **BOMBARDINO** | Density / phrase: `TAXI -> CLIMB -> CRUISE -> AFTERBR` | Melody: `GLIDE -> BANK -> LOOP -> PULLUP` |
-| **OFF** | B2 cell shows `v0.1.1.3` (the version, CASE 4) | empty |
+| **OFF** | B2 cell shows `v0.1.1.3` (the version) | empty |
 
 The right panel uses the full mode names: `MODE: ARPEGGIATOR`, `MODE: MELODY`, `MODE: MUTATOR`, `MODE: ACCORDATOR`, `MODE: ORBITATOR`, `MODE: AUTOKRATOR`, `MODE: ROTATOR`, `MODE: T-REX`, `MODE: BOMBARDINO`, `MODE: OFF`, plus the parameter line and `RATE`. In v0.0.6.0 MUTATOR, `FRZ` appeared **twice** (in the B3 caption and in the panel) - a known, test-confirmed quirk; the 0.0.7.2 label change simplifies it to `SUBTLE FRZ:OFF`.
 
@@ -114,81 +114,81 @@ BOMBARDINO plays fixed MELODY 2 phrases with no mutation. With HOLD it freezes t
 
 ## 4. Modes - description and LCD screenshots
 
-All nine images in this section are fresh **DEV captures** of build `0.1.1.3` (KOM 405): LCD-only crops, 160x136 pixels each, taken from the DEV panel as 320x240 full frames and cut with `sips -c 136 160 --cropOffset 50 16 FULL.png --out OUT.png` (LCD area x=16, y=50, w=160, h=136, per `src/splash.rs:634,420`). The heartbeat confirmed `mode=1` ... `mode=9` for modules 1..9. Every crop has a matching 320x240 full frame `screens/full_<slug>_0113.png`; commands, hashes, dimensions and the request log are in `OUT-CAPTURE-DEV.md`. The older 10 screenshots (1200x650) and the earlier LCD crops stay on disk as archived files and are NOT used as current LCD views here.
+All nine images in this section are fresh **DEV captures** of build `0.1.1.3` (the capture log): LCD-only crops, 160x136 pixels each, taken from the DEV panel as 320x240 full frames and cut with `sips -c 136 160 --cropOffset 50 16 FULL.png --out CAPTURE.png` (LCD area x=16, y=50, w=160, h=136, per `src/splash.rs:634,420`). The heartbeat confirmed `mode=1` ... `mode=9` for modules 1..9. Every crop has a matching 320x240 full frame `screens/full_<slug>_0113.png`; commands, hashes, dimensions and the request log are in the capture log. The older 10 screenshots (1200x650) and the earlier LCD crops stay on disk as archived files and are NOT used as current LCD views here.
 
 ### 4.1 ARP - Arpeggiates held pads in the selected pattern and octave spread, ignoring empty hands.
 
-Source: `wt-v0113/src/arp.rs:241-263`. `MODE: ARP`, pattern and `+N`. The arpeggiator replays the pads held in its buffer in the order selected by B2: `UP -> DOWN -> UP/DOWN -> DOWN/UP -> CONVERGE -> DIVERGE -> RANDOM -> PLAYED`. B3 adds `+0 -> +1 -> +2 -> +3` copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer. The green gator animates over the pad-pattern background.
+Source: the source (ARP module). `MODE: ARP`, pattern and `+N`. The arpeggiator replays the pads held in its buffer in the order selected by B2: `UP -> DOWN -> UP/DOWN -> DOWN/UP -> CONVERGE -> DIVERGE -> RANDOM -> PLAYED`. B3 adds `+0 -> +1 -> +2 -> +3` copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer. The green gator animates over the pad-pattern background.
 
 ![ARP LCD 0.1.1.3, DEV capture](screens/lcd_arp_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_arp_0113.png` (320x240, DEV, mode=1; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_arp_0113.png` (320x240, DEV, mode=1; proof in the capture log).
 
 ### 4.2 MELODY - Plays a fixed phrase from one root pad with bar-length/variant step offsets and rests.
 
-Source: `wt-v0113/src/melody.rs:905-920`. `MODE: MELODY`, `2BAR...16BAR`, `MEL1...MEL9`. A single pad becomes a ready-made melodic phrase of 32, 64, 128 or 256 steps, with one of nine presets selecting the phrase. The voice is monophonic: a newly tapped pad steals the voice and re-pitches the phrase.
+Source: the source (MELODY module). `MODE: MELODY`, `2BAR...16BAR`, `MEL1...MEL9`. A single pad becomes a ready-made melodic phrase of 32, 64, 128 or 256 steps, with one of nine presets selecting the phrase. The voice is monophonic: a newly tapped pad steals the voice and re-pitches the phrase.
 
 ![MELODY LCD 0.1.1.3, DEV capture](screens/lcd_melody_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_melody_0113.png` (320x240, DEV, mode=2; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_melody_0113.png` (320x240, DEV, mode=2; proof in the capture log).
 
 ### 4.3 MUTATOR - Mutates a held-pad phrase by intensity and optional freeze, changing the notes over time.
 
-Source: `wt-v0113/src/mutator.rs:235,355`. `MODE: MUTATOR`, intensity `SUBTLE/WILD/CHAOS` and `FRZ ON/OFF`. The note buffer is mutated once per complete pass of the phrase, so the loop evolves in discrete steps. B3 **Freeze** locks the current variant: later loops play identically until freeze is switched off. The freeze state is shown in the B3 caption and in the mod panel.
+Source: the source (MUTATOR module). `MODE: MUTATOR`, intensity `SUBTLE/WILD/CHAOS` and `FRZ ON/OFF`. The note buffer is mutated once per complete pass of the phrase, so the loop evolves in discrete steps. B3 **Freeze** locks the current variant: later loops play identically until freeze is switched off. The freeze state is shown in the B3 caption and in the mod panel.
 
 ![MUTATOR LCD 0.1.1.3, DEV capture](screens/lcd_mutator_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_mutator_0113.png` (320x240, DEV, mode=3; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_mutator_0113.png` (320x240, DEV, mode=3; proof in the capture log).
 
 ### 4.4 ACCORDATOR - Generates chord voicings from fixed interval tables with mood and voicing-style controls.
 
-Source: `wt-v0113/src/acordator.rs:44,167`. `MODE: ACCORD`, mood `WARM/SAD/SPACE/CINEMA` and style `STRUM/PULSE/WAVE`. Chord intervals are chosen by the mood; the style controls how each chord is articulated. Switching mood or style changes harmony and phrasing without restarting the engine.
+Source: the source (ACCORDATOR module). `MODE: ACCORD`, mood `WARM/SAD/SPACE/CINEMA` and style `STRUM/PULSE/WAVE`. Chord intervals are chosen by the mood; the style controls how each chord is articulated. Switching mood or style changes harmony and phrasing without restarting the engine.
 
 ![ACCORDATOR LCD 0.1.1.3, DEV capture](screens/lcd_accordator_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_accordator_0113.png` (320x240, DEV, mode=4; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_accordator_0113.png` (320x240, DEV, mode=4; proof in the capture log).
 
 ### 4.5 ORBITATOR - Granular accelerator: builds scale-based pitch clouds with atmosphere/dynamics shaping.
 
-Source: `wt-v0113/src/orbitator.rs:44,204`. `MODE: ORBIT`, atmosphere `AMBIENT/SPACE/DARK/RHYTHM` and dynamics `CALM/FLOW/WILD`. Notes wander across the scale while the atmosphere shapes the sound; the dynamics set the wandering radius to 7, 14 or 24 semitones.
+Source: the source (ORBITATOR module). `MODE: ORBIT`, atmosphere `AMBIENT/SPACE/DARK/RHYTHM` and dynamics `CALM/FLOW/WILD`. Notes wander across the scale while the atmosphere shapes the sound; the dynamics set the wandering radius to 7, 14 or 24 semitones.
 
-Note (PROVEN cross-check): "Granular accelerator" is the ENGINE LIBRARY UI label (`wt-v0113/src/engine_browser.rs:39`, asserted at `:286-288`; fafi's label at `docs/ROBOCZE-008/04-HANDOFF/ROJ-0096/E06.md:15` and `E15.md:27`), not a separate granular engine: `grep -i granular wt-v0113/src` finds no granular DSP engine.
+Note (PROVEN cross-check): "Granular accelerator" is the ENGINE LIBRARY UI label in the source (asserted in the source tests; the label in the internal working notes), not a separate granular engine: a search of the source finds no granular DSP engine.
 
 ![ORBITATOR LCD 0.1.1.3, DEV capture](screens/lcd_orbitator_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_orbitator_0113.png` (320x240, DEV, mode=5; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_orbitator_0113.png` (320x240, DEV, mode=5; proof in the capture log).
 
 ### 4.6 AUTOKRATOR - Layers two Euclidean voices with rotation and swing for patterned polyrhythm.
 
-Source: `wt-v0113/src/v8/autokrator.rs:49-59,112,242`. `MODE: AUTOKRATOR`. Two Euclidean layers run together: voice A plays `(5,16)/(3,8)`, `(7,16)/(5,12)`, `(3,8)/(2,5)` or `(9,16)/(4,7)` steps and voice B is transposed +12 semitones. B2 PATTERN cycles `E(5/3) -> E(7/5) -> E(3/2) -> E(9/4)`; B3 FEEL cycles `STRAIGHT -> ROT 1 -> ROT 2 -> SWING`. Entering the mode resets both parameters to index 0; B2/B3 changes reach both audio engines and add no extra note.
+Source: the source (AUTOKRATOR module). `MODE: AUTOKRATOR`. Two Euclidean layers run together: voice A plays `(5,16)/(3,8)`, `(7,16)/(5,12)`, `(3,8)/(2,5)` or `(9,16)/(4,7)` steps and voice B is transposed +12 semitones. B2 PATTERN cycles `E(5/3) -> E(7/5) -> E(3/2) -> E(9/4)`; B3 FEEL cycles `STRAIGHT -> ROT 1 -> ROT 2 -> SWING`. Entering the mode resets both parameters to index 0; B2/B3 changes reach both audio engines and add no extra note.
 
 ![AUTOKRATOR LCD 0.1.1.3, DEV capture](screens/lcd_autokrator_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_autokrator_0113.png` (320x240, DEV, mode=6; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_autokrator_0113.png` (320x240, DEV, mode=6; proof in the capture log).
 
 ### 4.7 ROTATOR - Runs phase, stutter, repeat or orbit grooves with depth-controlled pitch bounce.
 
-Source: `wt-v0113/src/v8/rotator.rs:235,338-344`. `MODE: ROTATOR`. B2 ORBIT cycles `PHASE -> STUTTER -> REPEAT -> ORBIT` and changes the orbit motion, speed and direction; B3 DEPTH cycles `SHALLOW -> MEDIUM -> DEEP -> CHAOS` and changes only the depth. Both controls keep the phrase position, so no step is dropped and the phrase never restarts. The old `depth_cue` is withdrawn.
+Source: the source (ROTATOR module). `MODE: ROTATOR`. B2 ORBIT cycles `PHASE -> STUTTER -> REPEAT -> ORBIT` and changes the orbit motion, speed and direction; B3 DEPTH cycles `SHALLOW -> MEDIUM -> DEEP -> CHAOS` and changes only the depth. Both controls keep the phrase position, so no step is dropped and the phrase never restarts. The old `depth_cue` is withdrawn.
 
 ![ROTATOR LCD 0.1.1.3, DEV capture](screens/lcd_rotator_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_rotator_0113.png` (320x240, DEV, mode=7; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_rotator_0113.png` (320x240, DEV, mode=7; proof in the capture log).
 
 ### 4.8 T-REX - Accelerating stomp/chomp sequencer whose danger level adds pitch offsets and panic ratchets.
 
-Source: `wt-v0113/src/v8/trex.rs:140,310,336-352`. `MODE: T-REX`. B2 CHASE cycles `STALK -> HUNT -> CHASE -> FRENZY` with base intervals of 12/8/4/2 steps and acceleration 0/1/2/3, so the predator closes in. B3 DANGER cycles `LOW -> MED -> HIGH -> EXTREME` with pitch offsets -12/0/+7/+19 semitones; the change is audible on the next note without restarting the phrase or adding notes (CASE 3). The rotator `depth_cue` does not apply here.
+Source: the source (T-REX module). `MODE: T-REX`. B2 CHASE cycles `STALK -> HUNT -> CHASE -> FRENZY` with base intervals of 12/8/4/2 steps and acceleration 0/1/2/3, so the predator closes in. B3 DANGER cycles `LOW -> MED -> HIGH -> EXTREME` with pitch offsets -12/0/+7/+19 semitones; the change is audible on the next note without restarting the phrase or adding notes (approved panel change 3). The rotator `depth_cue` does not apply here.
 
 ![T-REX LCD 0.1.1.3, DEV capture](screens/lcd_trex_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_trex_0113.png` (320x240, DEV, mode=8; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_trex_0113.png` (320x240, DEV, mode=8; proof in the capture log).
 
 ### 4.9 BOMBARDINO - One-sample 16-step groove with density masks and four fixed pitch phrases; B3 now audible in TAXI.
 
-Source: `wt-v0113/src/v8/bombardino.rs:19,46,96-110`; `docs/KOMUNIKATY/390:12-14`. `MODE: BOMBARDINO`, module 9. One sample drives a large alligator mouth at 45 degrees, four-phase propellers every 60 ms, a 40 ms vortex of seven rectangles, smoke and bomb cartoons; HOLD freezes the animation. B2 DENSITY cycles `TAXI -> CLIMB -> CRUISE -> AFTERBR` with 16-step masks 4/16 (steps 0/4/8/12), 8/16, 12/16 and 16/16; B3 MELODY cycles `GLIDE -> BANK -> LOOP -> PULLUP` with semitone offsets `[0]*16`, `[3,0,3,0]x4`, `[5,2,5,2]x4` and `[7,5,7,5]x4`. Defaults are TAXI and GLIDE; the module plays fixed MELODY 2 phrases with no mutation.
+Source: the source (BOMBARDINO module) and the internal specifications. `MODE: BOMBARDINO`, module 9. One sample drives a large alligator mouth at 45 degrees, four-phase propellers every 60 ms, a 40 ms vortex of seven rectangles, smoke and bomb cartoons; HOLD freezes the animation. B2 DENSITY cycles `TAXI -> CLIMB -> CRUISE -> AFTERBR` with 16-step masks 4/16 (steps 0/4/8/12), 8/16, 12/16 and 16/16; B3 MELODY cycles `GLIDE -> BANK -> LOOP -> PULLUP` with semitone offsets `[0]*16`, `[3,0,3,0]x4`, `[5,2,5,2]x4` and `[7,5,7,5]x4`. Defaults are TAXI and GLIDE; the module plays fixed MELODY 2 phrases with no mutation.
 
 ![BOMBARDINO LCD 0.1.1.3, DEV capture](screens/lcd_bombardino_0113.png)
 
-LCD capture: 160x136, cropped from `screens/full_bombardino_0113.png` (320x240, DEV, mode=9; proof in `OUT-CAPTURE-DEV.md`).
+LCD capture: 160x136, cropped from `screens/full_bombardino_0113.png` (320x240, DEV, mode=9; proof in the capture log).
 
 ---
 
@@ -222,7 +222,7 @@ Set MUTATOR mode, hold SHIFT and press B3 (`FRZ ON`). The sequence stops mutatin
 
 A voice already sounding is not retuned; the change applies to subsequent notes.
 
-Note: the mechanics are unchanged (PROVEN from the source) - `wt-v0113/src/lib.rs:372-376` keeps the engine active while a voice holds or the transport plays, and `wt-v0113/src/native_audio.rs:292-304,301,751-755` redirects a Sample-screen pad strike to the active sample/note for subsequent notes only. Returning to 16 Levels does not interrupt the sequence (PROVEN). No dedicated physical swap test of this exact 0.1.1.3 build is recorded; the only physical feedback is the author's general "works decently" report (KOM 396), classified as INFERRED in the compatibility note above. The old "test-confirmed" header was carried over from 0.0.7.4.
+Note: the mechanics are unchanged (PROVEN from the source) - the source keeps the engine active while a voice holds or the transport plays, and redirects a Sample-screen pad strike to the active sample/note for subsequent notes only. Returning to 16 Levels does not interrupt the sequence (PROVEN). No dedicated physical swap test of this exact 0.1.1.3 build is recorded; the only physical feedback is the author's general "works decently" report, classified as INFERRED in the compatibility note above. The old "test-confirmed" header was carried over from 0.0.7.4.
 
 ### 5.6 STOP
 - Single STOP = native behaviour.
@@ -243,11 +243,11 @@ Three versions are listed here: **0.1.1.3** (latest / default), **0.0.7.12** (st
 | 0.0.7.4 | legacy | `arpeggigator-v0.0.7.4.zip` | `dea08ff69b0db23a0f79e053d40f8acede78801139e5f102cd41464ab7119c97` |
 | 0.0.7.4 | legacy | `arpeggigator-v0.0.7.4-lab.so` | `60b1cbed5a74def68873fb6ef898946e66619a9ad8198aaf9d9da458375f50ad` |
 
-Verification (`KOM 397`): 0.1.1.3 = `201 passed / 0 failed` and 0.0.7.12 = `116 passed / 0 failed`, both with `--no-default-features --lib` and with `--features native-audio --lib`. The DEV/card hash `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064` is identical to the 0.1.1.3 `.so` (`KOM 392`). The 0.0.7.4 legacy artifacts and their hashes are also listed in the archived manual `USERS-MANUAL-0.0.7.4.md`; they are unchanged.
+Verification: 0.1.1.3 = `201 passed / 0 failed` and 0.0.7.12 = `116 passed / 0 failed`, both with `--no-default-features --lib` and with `--features native-audio --lib`. The DEV/card hash `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064` is identical to the 0.1.1.3 `.so` (per the verifier report). The 0.0.7.4 legacy artifacts and their hashes are also listed in the archived manual `USERS-MANUAL-0.0.7.4.md`; they are unchanged.
 
 ---
 
-UI description was carried over from v0.0.6.0 (labels updated in 0.0.7.2). Section 4 (Modes) now uses nine fresh LCD-only 160x136 captures cropped from 320x240 DEV frames of build 0.1.1.3, one per module; see `OUT-CAPTURE-DEV.md` for commands, heartbeat values, hashes and dimensions.
+UI description was carried over from v0.0.6.0 (labels updated in 0.0.7.2). Section 4 (Modes) now uses nine fresh LCD-only 160x136 captures cropped from 320x240 DEV frames of build 0.1.1.3, one per module; see the capture log for commands, heartbeat values, hashes and dimensions.
 
 ## Contact
 
