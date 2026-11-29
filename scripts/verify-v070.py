@@ -20,7 +20,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PKG = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/arpeggigator.zip"
 GUARD = "44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f"
-HANDOFF_NAME = "HANDOFF-BEFORE-CARD-INSERT-0.0.7.4.md"
+HANDOFF_NAME = "HANDOFF-BEFORE-CARD-INSERT-0.0.7.12.md"
 OUT = ROOT / "docs/VP-0.0.7.0-VERIFY-OUTPUT.md"
 
 lines: list[str] = []

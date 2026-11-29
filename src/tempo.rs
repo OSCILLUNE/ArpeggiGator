@@ -47,18 +47,12 @@ pub fn start_monitor() {
 
                 if first_scan || modified != previous_modified {
                     first_scan = false;
-                    match read_current_project_bpm() {
-                        Some(bpm) => {
-                            previous_modified = modified;
-                            BPM_BITS.store(bpm.to_bits(), Ordering::Release);
-                            BPM_VALID.store(true, Ordering::Release);
-                        }
-                        None => {
-                            // A writer may have been replacing the project during this read.
-                            // Retry even if its timestamp does not change again.
-                            first_scan = true;
-                            BPM_VALID.store(false, Ordering::Release);
-                        }
+                    if publish_bpm(read_current_project_bpm()) {
+                        // A writer may have been replacing the project during this read.
+                        // Retry even if its timestamp does not change again.
+                        first_scan = true;
+                    } else {
+                        previous_modified = modified;
                     }
                 }
 
@@ -92,6 +86,26 @@ pub fn current_bpm() -> Option<f32> {
     }
     let bpm = f32::from_bits(BPM_BITS.load(Ordering::Acquire));
     (bpm.is_finite() && (20.0..=400.0).contains(&bpm)).then_some(bpm)
+}
+
+/// Publish one project-BPM sample to the read-only atomics. Returns true when
+/// the read failed and must be retried on the next metadata change.
+fn publish_bpm(bpm: Option<f32>) -> bool {
+    match bpm {
+        Some(bpm) => {
+            BPM_BITS.store(bpm.to_bits(), Ordering::Release);
+            BPM_VALID.store(true, Ordering::Release);
+            false
+        }
+        None => {
+            // MPC rewrites Temp-Project.xpj while saving a project, so the
+            // header can be momentarily unreadable. Keep the last valid BPM
+            // (and BPM_VALID) instead of clearing it, which would silence
+            // playback for the whole 500 ms monitor interval. The caller sets
+            // first_scan so the next scan retries the file.
+            true
+        }
+    }
 }
 
 fn read_current_project_bpm() -> Option<f32> {
@@ -140,7 +154,11 @@ mod tests {
     use serde_json::json;
     use std::io::Write;
 
-    use super::{parse_compressed_project, parse_project_document};
+    use super::{
+        BPM_VALID, current_bpm, parse_compressed_project, parse_project_document, publish_bpm,
+    };
+    use std::sync::Mutex;
+    use std::sync::atomic::Ordering;
 
     #[test]
     fn reads_json_after_the_acvs_gzip_header() {
@@ -184,6 +202,27 @@ mod tests {
             }
         });
         assert_eq!(parse_project_document(&project), Some(101.25));
+    }
+
+    #[test]
+    fn transient_project_read_failure_keeps_last_valid_bpm() {
+        static TEST_LOCK: Mutex<()> = Mutex::new(());
+        let _guard = TEST_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        BPM_VALID.store(false, Ordering::Release);
+        assert_eq!(current_bpm(), None);
+
+        assert!(!publish_bpm(Some(123.5)));
+        assert_eq!(current_bpm(), Some(123.5));
+
+        // Simulate MPC rewriting the project: one unreadable scan must not
+        // clear the last valid BPM, but must schedule a retry.
+        assert!(publish_bpm(None));
+        assert!(BPM_VALID.load(Ordering::Acquire));
+        assert_eq!(current_bpm(), Some(123.5));
+
+        BPM_VALID.store(false, Ordering::Release);
     }
 
     #[test]

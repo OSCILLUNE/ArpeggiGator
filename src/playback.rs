@@ -6,7 +6,7 @@
 use crate::{
     ArpEngine, ArpScheduler, BarLength, ChordMood, MelodyEngine, MelodyVariant, MutatorEngine,
     MutationIntensity, OrbitAtmosphere, OrbitDynamics, OrbitatorEngine, Pattern, ScheduledEvent,
-    StepRate, VoicingStyle, AcordatorEngine,
+    StepRate, VoicingStyle, AcordatorEngine, V8Engine,
 };
 
 /// High-level engine mode: disabled, arpeggiator, melodic phrase sequencer, or generative modes.
@@ -20,6 +20,10 @@ pub enum EngineMode {
     Mutator = 3,
     Acordator = 4,
     Orbitator = 5,
+    Autokrator = 6,
+    Rotator = 7,
+    Trex = 8,
+    Bombardino = 9,
 }
 
 /// Playback state and exact note-off handoff for ARP, MELODY, and generative engines.
@@ -30,6 +34,7 @@ pub struct Playback {
     mutator_engine: MutatorEngine,
     acordator_engine: AcordatorEngine,
     orbitator_engine: OrbitatorEngine,
+    v8_engine: V8Engine,
     scheduler: ArpScheduler,
     physical: u16,
     selected: u16,
@@ -46,6 +51,17 @@ impl Playback {
         }
         let old_mode = self.mode;
         self.mode = mode;
+        if matches!(mode, EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino) {
+            use crate::v8::V8EngineKind;
+            let kind = match mode {
+                EngineMode::Autokrator => V8EngineKind::Autokrator,
+                EngineMode::Rotator => V8EngineKind::Rotator,
+                EngineMode::Trex => V8EngineKind::Trex,
+                EngineMode::Bombardino => V8EngineKind::Bombardino,
+                _ => unreachable!(),
+            };
+            self.v8_engine.set_kind(kind);
+        }
         if mode == EngineMode::Off {
             self.hold = false;
             self.clear()
@@ -146,6 +162,43 @@ impl Playback {
         self.orbitator_engine.set_dynamics(dynamics);
     }
 
+    /// Set pattern for the AUTOKRATOR engine.
+    pub fn set_auto_pattern(&mut self, pattern: crate::v8::AutoPattern) {
+        self.v8_engine.set_auto_pattern(pattern);
+    }
+
+    /// Set feel for the AUTOKRATOR engine.
+    pub fn set_auto_feel(&mut self, feel: crate::v8::AutoFeel) {
+        self.v8_engine.set_auto_feel(feel);
+    }
+
+    /// Set orbit for the ROTATOR engine.
+    pub fn set_rotor_orbit(&mut self, orbit: crate::v8::RotorOrbit) {
+        self.v8_engine.set_rotor_orbit(orbit);
+    }
+
+    /// Set depth for the ROTATOR engine.
+    pub fn set_rotor_depth(&mut self, depth: crate::v8::RotorDepth) {
+        self.v8_engine.set_rotor_depth(depth);
+    }
+
+    /// Set chase for the T-REX engine.
+    pub fn set_bombardino_density(&mut self, value: crate::v8::BombardinoDensity) {
+        self.v8_engine.set_bombardino_density(value);
+    }
+    pub fn set_bombardino_melody(&mut self, value: crate::v8::BombardinoMelody) {
+        self.v8_engine.set_bombardino_melody(value);
+    }
+
+    pub fn set_trex_chase(&mut self, chase: crate::v8::TrexChase) {
+        self.v8_engine.set_trex_chase(chase);
+    }
+
+    /// Set danger for the T-REX engine.
+    pub fn set_trex_danger(&mut self, danger: crate::v8::TrexDanger) {
+        self.v8_engine.set_trex_danger(danger);
+    }
+
     /// Change division. A sounding note must be released before restarting.
     pub fn set_rate(&mut self, rate: StepRate) -> Option<ScheduledEvent> {
         if self.scheduler.rate() == rate {
@@ -240,6 +293,21 @@ impl Playback {
             self.selected = bit;
             self.orbitator_engine.press(pad, velocity);
             off
+        } else if matches!(self.mode, EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino) {
+            // In V8 modes: single-pad latch with voice stealing.
+            if self.hold && self.selected == bit {
+                self.selected = 0;
+                self.v8_engine.clear();
+                return self.stop_if_empty();
+            }
+            let off = if self.selected != 0 {
+                self.scheduler.stop()
+            } else {
+                None
+            };
+            self.selected = bit;
+            self.v8_engine.press(pad, velocity);
+            off
         } else {
             None
         }
@@ -288,6 +356,14 @@ impl Playback {
             } else {
                 None
             }
+        } else if matches!(self.mode, EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino) {
+            if self.selected == bit {
+                self.selected = 0;
+                self.v8_engine.release(pad);
+                self.stop_if_empty()
+            } else {
+                None
+            }
         } else {
             None
         }
@@ -299,8 +375,9 @@ impl Playback {
         self.selected
     }
 
-    /// Emit due commands. On BPM change, release the old voice before a new one.
-    /// Invalid or unavailable BPM stops playback rather than inventing a tempo.
+    /// Emit due commands. A BPM change retunes the running grid in place so
+    /// the next deadline and the note-off handoff stay intact. Invalid or
+    /// unavailable BPM still stops playback rather than inventing a tempo.
     pub fn tick(&mut self, now_us: u64, bpm: Option<f32>) -> [Option<ScheduledEvent>; 2] {
         if self.mode == EngineMode::Off || self.selected == 0 {
             return [self.scheduler.stop(), None];
@@ -312,7 +389,14 @@ impl Playback {
         };
         let mut old_off = None;
         if self.scheduler.is_running() && self.bpm != Some(bpm) {
-            old_off = self.scheduler.stop();
+            if self.scheduler.retune_bpm(bpm) {
+                // The deadline is phase-preserved; only a missed deadline needs
+                // the anchor clamp so the pattern does not jump many steps.
+                self.scheduler.clamp_overdue_deadline(now_us);
+                self.bpm = Some(bpm);
+            } else {
+                old_off = self.scheduler.stop();
+            }
         }
         if !self.scheduler.is_running() {
             if !self.scheduler.start(now_us, bpm) {
@@ -326,6 +410,9 @@ impl Playback {
             EngineMode::Mutator => self.scheduler.tick(now_us, &mut self.mutator_engine),
             EngineMode::Acordator => self.scheduler.tick(now_us, &mut self.acordator_engine),
             EngineMode::Orbitator => self.scheduler.tick(now_us, &mut self.orbitator_engine),
+            EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino => {
+                self.scheduler.tick(now_us, &mut self.v8_engine)
+            }
             _ => [None, None],
         };
         if old_off.is_some() {
@@ -334,6 +421,21 @@ impl Playback {
         } else {
             events
         }
+    }
+
+    /// Read-only clock telemetry for the diagnostics heartbeat: the next step
+    /// index and microseconds since the previous step deadline, or None when
+    /// the free-running clock is stopped.
+    #[must_use]
+    pub fn clock_telemetry(&self, now_us: u64) -> Option<(u64, i64)> {
+        if !self.scheduler.is_running() {
+            return None;
+        }
+        let step = self.scheduler.next_step_index();
+        let previous_deadline = self.scheduler.deadline_us(step.saturating_sub(1));
+        let err = (i128::from(now_us) - i128::from(previous_deadline))
+            .clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64;
+        Some((step, err))
     }
 
     fn stop_if_empty(&mut self) -> Option<ScheduledEvent> {
@@ -357,6 +459,7 @@ impl Playback {
         self.mutator_engine.clear();
         self.acordator_engine.clear();
         self.orbitator_engine.clear();
+        self.v8_engine.clear();
         self.bpm = None;
         self.scheduler.stop()
     }
@@ -413,19 +516,31 @@ mod tests {
     }
 
     #[test]
-    fn tempo_change_releases_old_voice_before_restarting_and_invalid_tempo_stops() {
+    fn tempo_change_keeps_voice_and_phase_but_invalid_tempo_stops() {
         let mut p = Playback::default();
         p.set_enabled(true);
         p.press(2, 0.5);
         let _ = p.tick(0, Some(120.0));
-        let changed = p.tick(1_000, Some(90.0));
-        assert_eq!(changed[0], Some(ScheduledEvent::NoteOff { pad: 2 }));
-        assert!(matches!(changed[1], Some(ScheduledEvent::NoteOn(_))));
+
+        // A BPM change retunes the running grid: no NoteOff is injected and
+        // the voice keeps its original gate.
+        assert_eq!(p.tick(1_000, Some(90.0)), [None, None]);
         assert_eq!(
-            p.tick(2_000, None),
+            p.tick(62_500, Some(90.0)),
             [Some(ScheduledEvent::NoteOff { pad: 2 }), None]
         );
-        assert_eq!(p.tick(3_000, None), [None, None]);
+        // The next step follows the retuned tempo (1/16 at 90 BPM).
+        assert!(matches!(
+            p.tick(166_666, Some(90.0))[0],
+            Some(ScheduledEvent::NoteOn(_))
+        ));
+
+        // Unavailable BPM still releases the voice and stops the clock.
+        assert_eq!(
+            p.tick(170_000, None),
+            [Some(ScheduledEvent::NoteOff { pad: 2 }), None]
+        );
+        assert_eq!(p.tick(171_000, None), [None, None]);
     }
 
     #[test]
@@ -579,6 +694,10 @@ mod tests {
             EngineMode::Mutator,
             EngineMode::Acordator,
             EngineMode::Orbitator,
+            EngineMode::Autokrator,
+            EngineMode::Rotator,
+            EngineMode::Trex,
+            EngineMode::Bombardino,
         ] {
             p.set_mode(mode);
             assert!(p.hold(), "HOLD should persist in mode {:?}", mode);
@@ -619,7 +738,7 @@ mod tests {
     /// `physical`, because Off -> Mutator/Acordator does not call `clear()`.
     #[test]
     fn press_while_off_does_not_swallow_first_press_after_mode_jump() {
-        for mode in [EngineMode::Mutator, EngineMode::Acordator] {
+        for mode in [EngineMode::Mutator, EngineMode::Acordator, EngineMode::Autokrator, EngineMode::Rotator, EngineMode::Trex, EngineMode::Bombardino] {
             let mut p = Playback::default();
             assert_eq!(p.mode, EngineMode::Off);
             p.set_hold(true);
@@ -644,17 +763,104 @@ mod tests {
     /// the engine jumps through Off (set_mode -> clear()).
     #[test]
     fn mode_jump_through_off_unlatches_physical_pad() {
-        let mut p = Playback::default();
-        p.set_enabled(true);
-        p.press(3, 0.8);
-        p.set_enabled(false); // -> Off -> clear() must drop the latch
-        p.set_mode(EngineMode::Mutator);
+        for mode in [EngineMode::Mutator, EngineMode::Acordator, EngineMode::Autokrator, EngineMode::Rotator, EngineMode::Trex, EngineMode::Bombardino] {
+            let mut p = Playback::default();
+            p.set_enabled(true);
+            p.press(3, 0.8);
+            p.set_enabled(false); // -> Off -> clear() must drop the latch
+            p.set_mode(mode);
 
-        p.press(3, 0.8);
-        assert_ne!(p.selected() & (1 << 3), 0, "stale physical bit survived Off");
-        assert!(matches!(
-            p.tick(0, Some(120.0))[0],
-            Some(ScheduledEvent::NoteOn(_))
-        ));
+            p.press(3, 0.8);
+            assert_ne!(p.selected() & (1 << 3), 0, "stale physical bit survived Off");
+            assert!(matches!(
+                p.tick(0, Some(120.0))[0],
+                Some(ScheduledEvent::NoteOn(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn autokrator_mode_advances_and_plays_steps() {
+        let mut p = Playback::default();
+        p.set_mode(EngineMode::Autokrator);
+        p.set_auto_pattern(crate::v8::AutoPattern::default());
+        p.set_auto_feel(crate::v8::AutoFeel::default());
+        p.press(2, 0.85);
+        assert_eq!(p.selected(), 1 << 2);
+
+        let first = p.tick(0, Some(120.0));
+        assert!(matches!(first[0], Some(ScheduledEvent::NoteOn(Step { pad: 2, .. }))));
+
+        assert_eq!(p.release(2), Some(ScheduledEvent::NoteOff { pad: 2 }));
+        assert_eq!(p.selected(), 0);
+    }
+
+    #[test]
+    fn rotator_mode_advances_and_plays_steps() {
+        let mut p = Playback::default();
+        p.set_mode(EngineMode::Rotator);
+        p.set_rotor_orbit(crate::v8::RotorOrbit::default());
+        p.set_rotor_depth(crate::v8::RotorDepth::default());
+        p.press(3, 0.85);
+        assert_eq!(p.selected(), 1 << 3);
+
+        let first = p.tick(0, Some(120.0));
+        assert!(matches!(first[0], Some(ScheduledEvent::NoteOn(Step { pad: 3, .. }))));
+
+        assert_eq!(p.release(3), Some(ScheduledEvent::NoteOff { pad: 3 }));
+        assert_eq!(p.selected(), 0);
+    }
+
+    #[test]
+    fn trex_mode_advances_and_plays_steps() {
+        let mut p = Playback::default();
+        p.set_mode(EngineMode::Trex);
+        p.set_trex_chase(crate::v8::TrexChase::default());
+        p.set_trex_danger(crate::v8::TrexDanger::default());
+        p.press(5, 0.85);
+        assert_eq!(p.selected(), 1 << 5);
+
+        let first = p.tick(0, Some(120.0));
+        assert!(matches!(first[0], Some(ScheduledEvent::NoteOn(Step { pad: 5, .. }))));
+
+        assert_eq!(p.release(5), Some(ScheduledEvent::NoteOff { pad: 5 }));
+        assert_eq!(p.selected(), 0);
+    }
+
+    #[test]
+    fn hold_persists_across_v8_modes() {
+        let mut p = Playback::default();
+        p.set_mode(EngineMode::Autokrator);
+        assert!(!p.hold());
+
+        // Enable HOLD in Autokrator
+        assert_eq!(p.set_hold(true), None);
+        assert!(p.hold());
+
+        // Cycle through V8 modes: HOLD must persist
+        for mode in [EngineMode::Rotator, EngineMode::Trex, EngineMode::Bombardino] {
+            p.set_mode(mode);
+            assert!(p.hold(), "HOLD should persist in mode {:?}", mode);
+        }
+
+        // Switching to Off resets HOLD to false
+        p.set_mode(EngineMode::Off);
+        assert!(!p.hold());
+
+        // Re-entering Autokrator starts with HOLD off
+        p.set_mode(EngineMode::Autokrator);
+        assert!(!p.hold());
+    }
+
+    #[test]
+    fn v8_engine_mode_map_matches_playback() {
+        // Verify the MODE -> EngineMode mapping covers all V8 modes
+        use crate::v8::V8EngineKind;
+        assert_eq!(V8EngineKind::Autokrator as usize, 0);
+        assert_eq!(V8EngineKind::Rotator as usize, 1);
+        assert_eq!(V8EngineKind::Trex as usize, 2);
+        assert_eq!(EngineMode::Autokrator as usize, 6);
+        assert_eq!(EngineMode::Rotator as usize, 7);
+        assert_eq!(EngineMode::Trex as usize, 8);
     }
 }

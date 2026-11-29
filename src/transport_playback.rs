@@ -6,7 +6,7 @@
 use crate::{
     AcordatorEngine, ArpEngine, BarLength, ChordMood, EngineMode, MelodyEngine, MelodyVariant,
     MutationIntensity, MutatorEngine, OrbitAtmosphere, OrbitDynamics, OrbitatorEngine, Pattern,
-    ScheduledEvent, Step, StepEngine, StepRate, VoicingStyle,
+    ScheduledEvent, Step, StepEngine, StepRate, VoicingStyle, V8Engine,
 };
 
 #[allow(dead_code)]
@@ -16,6 +16,7 @@ pub(crate) struct TransportPlayback {
     mutator_engine: MutatorEngine,
     acordator_engine: AcordatorEngine,
     orbitator_engine: OrbitatorEngine,
+    v8_engine: V8Engine,
     desired: [Option<f32>; 16],
     press_order: [u64; 16],
     serial: u64,
@@ -26,6 +27,9 @@ pub(crate) struct TransportPlayback {
     next_boundary: Option<u64>,
     last_pulse: Option<u64>,
     active: Option<(u8, u64)>,
+    // 0.0.9.11: identity of the last V8 press. `held_count()` alone cannot
+    // distinguish a re-press of the same pad between two grid boundaries.
+    v8_press_token: Option<(u8, u64)>,
 }
 
 #[allow(dead_code)]
@@ -42,6 +46,7 @@ impl TransportPlayback {
             mutator_engine: MutatorEngine::new(),
             acordator_engine: AcordatorEngine::new(),
             orbitator_engine: OrbitatorEngine::new(),
+            v8_engine: V8Engine::default(),
             desired: [None; 16],
             press_order: [0; 16],
             serial: 0,
@@ -52,6 +57,7 @@ impl TransportPlayback {
             next_boundary: None,
             last_pulse: None,
             active: None,
+            v8_press_token: None,
         })
     }
 
@@ -61,6 +67,17 @@ impl TransportPlayback {
         }
         let off = self.stop();
         self.mode = mode;
+        if matches!(mode, EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino) {
+            use crate::v8::V8EngineKind;
+            let kind = match mode {
+                EngineMode::Autokrator => V8EngineKind::Autokrator,
+                EngineMode::Rotator => V8EngineKind::Rotator,
+                EngineMode::Trex => V8EngineKind::Trex,
+                EngineMode::Bombardino => V8EngineKind::Bombardino,
+                _ => unreachable!(),
+            };
+            self.v8_engine.set_kind(kind);
+        }
         off
     }
 
@@ -134,6 +151,37 @@ impl TransportPlayback {
 
     pub(crate) fn set_orbit_dynamics(&mut self, dynamics: OrbitDynamics) {
         self.orbitator_engine.set_dynamics(dynamics);
+    }
+
+    pub(crate) fn set_auto_pattern(&mut self, pattern: crate::v8::AutoPattern) {
+        self.v8_engine.set_auto_pattern(pattern);
+    }
+
+    pub(crate) fn set_auto_feel(&mut self, feel: crate::v8::AutoFeel) {
+        self.v8_engine.set_auto_feel(feel);
+    }
+
+    pub(crate) fn set_rotor_orbit(&mut self, orbit: crate::v8::RotorOrbit) {
+        self.v8_engine.set_rotor_orbit(orbit);
+    }
+
+    pub(crate) fn set_rotor_depth(&mut self, depth: crate::v8::RotorDepth) {
+        self.v8_engine.set_rotor_depth(depth);
+    }
+
+    pub fn set_bombardino_density(&mut self, value: crate::v8::BombardinoDensity) {
+        self.v8_engine.set_bombardino_density(value);
+    }
+    pub fn set_bombardino_melody(&mut self, value: crate::v8::BombardinoMelody) {
+        self.v8_engine.set_bombardino_melody(value);
+    }
+
+    pub(crate) fn set_trex_chase(&mut self, chase: crate::v8::TrexChase) {
+        self.v8_engine.set_trex_chase(chase);
+    }
+
+    pub(crate) fn set_trex_danger(&mut self, danger: crate::v8::TrexDanger) {
+        self.v8_engine.set_trex_danger(danger);
     }
 
     pub(crate) fn set_rate(&mut self, rate: StepRate) -> Option<ScheduledEvent> {
@@ -268,6 +316,30 @@ impl TransportPlayback {
                 }
                 self.orbitator_engine.next_step()
             }
+            EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino => {
+                // C01/D01: retrigger on a NEW press generation, not on
+                // `held_count()`. A release+press of the same pad between two
+                // grid boundaries must restart ORBIT/REPEAT from phase 0.
+                let token = self.active_root_candidate().map(|(pad, vel)| {
+                    (pad, vel, self.press_order[usize::from(pad)])
+                });
+                match token {
+                    Some((pad, vel, order)) => {
+                        if self.v8_press_token != Some((pad, order)) {
+                            self.v8_engine.clear();
+                            self.v8_engine.press(pad, vel);
+                            self.v8_press_token = Some((pad, order));
+                        }
+                    }
+                    None => {
+                        if self.v8_press_token.is_some() {
+                            self.v8_engine.clear();
+                            self.v8_press_token = None;
+                        }
+                    }
+                }
+                self.v8_engine.next_step()
+            }
         };
 
         // 5. Emit NoteOn if not a rest
@@ -293,6 +365,8 @@ impl TransportPlayback {
         self.mutator_engine.clear();
         self.acordator_engine.clear();
         self.orbitator_engine.clear();
+        self.v8_engine.clear();
+        self.v8_press_token = None;
         self.active
             .take()
             .map(|(pad, _)| ScheduledEvent::NoteOff { pad })
@@ -344,6 +418,53 @@ mod tests {
         // Step 2 has offset 12: should now play on Pad 8 with transpose 12!
         let evs = player.tick(480).unwrap();
         assert_eq!(extract_note(evs), Some((8, 12)));
+    }
+
+    #[test]
+    fn v8_repress_same_pad_restarts_orbit_and_repeat() {
+        // C01/D01: a release+press of the same pad must restart the V8
+        // phrase. `held_count()` alone missed it between grid boundaries.
+        for orbit in [crate::v8::RotorOrbit::Orbit, crate::v8::RotorOrbit::Repeat] {
+            let mut player = TransportPlayback::new(StepRate::Sixteenth, 960).unwrap();
+            player.set_mode(EngineMode::Rotator);
+            player.v8_engine.set_rotor_orbit(orbit);
+            player.set_pad(4, Some(0.8));
+            let first = extract_note(player.tick(0).unwrap());
+            let second = extract_note(player.tick(240).unwrap());
+            assert!(first.is_some());
+
+            // Release and re-press the SAME pad before the next boundary.
+            player.set_pad(4, None);
+            player.set_pad(4, Some(0.8));
+            assert_eq!(extract_note(player.tick(480).unwrap()), first);
+            assert_eq!(extract_note(player.tick(720).unwrap()), second);
+        }
+    }
+
+    #[test]
+    fn bombardino_grid_gate_and_parameter_handoff() {
+        fn extract_note(events: [Option<ScheduledEvent>; 2]) -> Option<(u8, i8)> {
+            events.into_iter().flatten().find_map(|e| match e {
+                ScheduledEvent::NoteOn(step) => Some((step.pad, step.transpose)),
+                _ => None,
+            })
+        }
+        let mut player = TransportPlayback::new(StepRate::Sixteenth, 960).unwrap();
+        player.set_mode(EngineMode::Bombardino);
+        player.set_pad(4, Some(0.8));
+        assert_eq!(extract_note(player.tick(0).unwrap()), Some((4, 0)));
+        assert_eq!(player.tick(119).unwrap()[0], None);
+        assert_eq!(player.tick(120).unwrap()[0], Some(ScheduledEvent::NoteOff { pad: 4 }));
+        player.set_bombardino_density(crate::v8::BombardinoDensity::Machine);
+        player.set_bombardino_melody(crate::v8::BombardinoMelody::Tech);
+        // Natural pitch, but TECH now sounds on steps 1/5/9/13 too.
+        assert_eq!(extract_note(player.tick(240).unwrap()), Some((4, 2)));
+        // Position 3, not a restarted position 2: phrase keeps running.
+        assert_eq!(extract_note(player.tick(480).unwrap()), Some((4, 5)));
+        player.set_bombardino_density(crate::v8::BombardinoDensity::Pulse);
+        assert_eq!(extract_note(player.tick(720).unwrap()), None);
+        assert_eq!(extract_note(player.tick(960).unwrap()), Some((4, 5)));
+        assert_eq!(extract_note(player.tick(1200).unwrap()), None);
     }
 
     #[test]

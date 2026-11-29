@@ -190,6 +190,49 @@ impl ArpScheduler {
             .map(|active| ScheduledEvent::NoteOff { pad: active.pad })
     }
 
+    /// Index of the next grid step, exposed for read-only clock telemetry.
+    #[must_use]
+    pub const fn next_step_index(&self) -> u64 {
+        self.next_step_index
+    }
+
+    /// Retune a running clock without restarting its grid.
+    ///
+    /// The absolute deadline of `next_step_index` is preserved exactly: only
+    /// the anchor moves, so the new BPM governs subsequent steps and neither
+    /// the step index nor the note-off handoff is disturbed. Returns false for
+    /// invalid tempo or when the scheduler is stopped.
+    pub fn retune_bpm(&mut self, new_bpm: f32) -> bool {
+        let Some(new_bpm_milli) = bpm_to_milli(new_bpm) else {
+            return false;
+        };
+        if !self.running {
+            return false;
+        }
+
+        let index = self.next_step_index;
+        let deadline = self.deadline_us(index);
+        let (rate_num, rate_den) = self.rate.quarter_fraction();
+        let new_offset = u64::try_from(
+            (u128::from(index) * STEP_NUMERATOR * u128::from(rate_num))
+                / (u128::from(new_bpm_milli) * u128::from(rate_den)),
+        )
+        .unwrap_or(u64::MAX);
+
+        self.bpm_milli = new_bpm_milli;
+        self.anchor_us = deadline.saturating_sub(new_offset);
+        true
+    }
+
+    /// Guard an overdue retune: if the next deadline has already elapsed,
+    /// restart the grid anchor at `now_us` instead of leaving a far-past anchor
+    /// that would skip a long run of pattern steps on the following tick.
+    pub fn clamp_overdue_deadline(&mut self, now_us: u64) {
+        if self.running && self.deadline_us(self.next_step_index) < now_us {
+            self.anchor_us = self.anchor_us.max(now_us);
+        }
+    }
+
     /// Change the rate while stopped.
     ///
     /// Returns false rather than changing a running clock mid-step.
@@ -287,14 +330,21 @@ impl ArpScheduler {
     }
 
     fn denominator(self) -> u64 {
-        self.bpm_milli * self.rate.quarter_fraction().1
+        // `bpm_milli` is zero until `start()`; fall back to 120 BPM so a caller
+        // polling a deadline early can never trap on integer division by zero.
+        let bpm_milli = if self.bpm_milli == 0 {
+            120_000
+        } else {
+            self.bpm_milli
+        };
+        bpm_milli * self.rate.quarter_fraction().1
     }
 
     fn step_numerator(self) -> u128 {
         STEP_NUMERATOR * u128::from(self.rate.quarter_fraction().0)
     }
 
-    fn deadline_us(self, index: u64) -> u64 {
+    pub(crate) fn deadline_us(self, index: u64) -> u64 {
         let offset = (u128::from(index) * self.step_numerator()) / u128::from(self.denominator());
         let offset = u64::try_from(offset).unwrap_or(u64::MAX);
         self.anchor_us.saturating_add(offset)
@@ -493,6 +543,150 @@ mod tests {
             1
         );
         assert_eq!(scheduler.tick(10_000_000, &mut engine), [None, None]);
+    }
+
+    #[test]
+    fn three_minutes_at_120_bpm_have_zero_phase_drift_and_no_lost_steps() {
+        let mut scheduler = ArpScheduler::new(StepRate::Sixteenth, 50);
+        let mut engine = engine();
+        assert!(scheduler.start(0, 120.0));
+
+        // 180 s at 120 BPM = 360 quarter notes = 1440 sixteenth steps.
+        // (The FIX2-BACKPORT draft says 1920 steps; that is 240 s, not 180 s.)
+        assert_eq!(scheduler.deadline_us(1440), 180_000_000);
+
+        let mut note_ons = 0;
+        for index in 0..=1440 {
+            let events = scheduler.tick(scheduler.deadline_us(index), &mut engine);
+            note_ons += events
+                .into_iter()
+                .flatten()
+                .filter(|event| matches!(event, ScheduledEvent::NoteOn(_)))
+                .count();
+        }
+        assert_eq!(note_ons, 1441);
+        assert!(scheduler.is_running());
+    }
+
+    #[test]
+    fn tempo_bounds_20_and_400_are_inclusive_and_exact() {
+        let mut scheduler = ArpScheduler::new(StepRate::Quarter, 50);
+        assert!(scheduler.start(0, 20.0));
+        assert_eq!(scheduler.deadline_us(1), 3_000_000);
+        assert!(!scheduler.start(0, 400.0));
+        let _ = scheduler.stop();
+
+        assert!(scheduler.start(0, 400.0));
+        assert_eq!(scheduler.deadline_us(1), 150_000);
+        let _ = scheduler.stop();
+
+        for bpm in [19.999, 400.001] {
+            assert!(!scheduler.start(0, bpm), "{bpm} must be rejected");
+        }
+    }
+
+    #[test]
+    fn late_tick_preserves_absolute_grid_phase_without_lost_steps() {
+        let mut scheduler = ArpScheduler::new(StepRate::Sixteenth, 50);
+        let mut engine = engine();
+        assert!(scheduler.start(0, 120.0));
+        let _ = scheduler.tick(0, &mut engine);
+
+        // Two steps were missed; do not burst them and do not shift the phase.
+        let late = scheduler.tick(260_000, &mut engine);
+        assert_eq!(
+            late.into_iter()
+                .flatten()
+                .filter(|event| matches!(event, ScheduledEvent::NoteOn(_)))
+                .count(),
+            1
+        );
+        assert_eq!(
+            scheduler
+                .tick(374_999, &mut engine)
+                .into_iter()
+                .flatten()
+                .filter(|event| matches!(event, ScheduledEvent::NoteOn(_)))
+                .count(),
+            0
+        );
+        assert!(
+            scheduler
+                .tick(375_000, &mut engine)
+                .into_iter()
+                .flatten()
+                .any(|event| matches!(event, ScheduledEvent::NoteOn(_)))
+        );
+    }
+
+    #[test]
+    fn extreme_grid_index_saturates_without_u128_overflow() {
+        let mut scheduler = ArpScheduler::new(StepRate::SixtyFourth, 50);
+        assert!(scheduler.start(0, 400.0));
+        assert_eq!(scheduler.deadline_us(u64::MAX), u64::MAX);
+    }
+
+    #[test]
+    fn bpm_change_while_playing_keeps_step_index_and_absolute_deadline() {
+        let mut scheduler = ArpScheduler::new(StepRate::Sixteenth, 50);
+        let mut engine = engine();
+        assert!(scheduler.start(1_000_000, 120.0));
+        let _ = scheduler.tick(1_000_000, &mut engine);
+
+        let step = scheduler.next_step_index();
+        let old_deadline = scheduler.deadline_us(step);
+        assert_eq!(step, 1);
+        assert_eq!(old_deadline, 1_125_000);
+
+        assert!(scheduler.retune_bpm(121.0));
+        assert_eq!(scheduler.next_step_index(), step);
+        // 120 -> 121 BPM: the next absolute deadline does not move at all
+        // (phase difference 0 us, well under the 1 us requirement).
+        assert_eq!(scheduler.deadline_us(step), old_deadline);
+        // Later steps follow the new tempo. Absolute offsets are rounded
+        // individually (123_966 us at step 1, 247_933 us at step 2), so the
+        // next interval is 123_967 us; rounding never accumulates.
+        assert_eq!(scheduler.deadline_us(step + 1) - old_deadline, 123_967);
+
+        // Invalid or stopped retunes leave the phase untouched.
+        assert!(!scheduler.retune_bpm(f32::NAN));
+        assert!(!scheduler.retune_bpm(19.9));
+        assert!(!scheduler.retune_bpm(400.1));
+        assert_eq!(scheduler.deadline_us(step), old_deadline);
+        let _ = scheduler.stop();
+        assert!(!scheduler.retune_bpm(120.0));
+    }
+
+    #[test]
+    fn overdue_retune_restarts_anchor_at_now() {
+        let mut scheduler = ArpScheduler::new(StepRate::Sixteenth, 50);
+        let mut engine = engine();
+        assert!(scheduler.start(0, 120.0));
+        let _ = scheduler.tick(0, &mut engine);
+
+        // Step 1 was due at 125_000 us; retune after that deadline passed.
+        assert!(scheduler.retune_bpm(121.0));
+        scheduler.clamp_overdue_deadline(125_001);
+        let due = scheduler.deadline_us(scheduler.next_step_index());
+        assert!(due >= 125_001);
+        let events = scheduler.tick(due, &mut engine);
+        assert_eq!(
+            events
+                .into_iter()
+                .flatten()
+                .filter(|event| matches!(event, ScheduledEvent::NoteOn(_)))
+                .count(),
+            1
+        );
+        assert_eq!(scheduler.next_step_index(), 2);
+    }
+
+    #[test]
+    fn deadline_before_start_uses_safe_fallback_denominator() {
+        let scheduler = ArpScheduler::default();
+        // 120 BPM fallback: a sixteenth is 125_000 us; the important part is
+        // that no division by zero occurs while the scheduler is still stopped.
+        assert_eq!(scheduler.deadline_us(1), 125_000);
     }
 
     #[test]

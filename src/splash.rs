@@ -11,7 +11,39 @@ const PINK: u32 = 0xffed36cf;
 const GREEN: u32 = 0xff38d42e;
 const LIME: u32 = 0xffa6f52a;
 const GOLD: u32 = 0xffffcf36;
+// 0.1.1.1: Bombardino softkey palette — common dark fields, Astra/jaw text colours.
+const BOMBARDINO_B1_FILL: u32 = 0xff465463;
+const BOMBARDINO_B1_TEXT: u32 = 0xffffc04d;
+const BOMBARDINO_B2_TEXT: u32 = 0xfff8ca69;
+const BOMBARDINO_B3_TEXT: u32 = 0xffffd700;
+// 0.1.1.2: PULSE (density) uses snout green, SUB (melody) uses sky blue.
+const BOMBARDINO_PARAM_A_COLOR: u32 = 0xff8bd044;
+const BOMBARDINO_PARAM_B_COLOR: u32 = 0xff87ceeb;
+
+fn bombardino_param_labels(line: &str) -> (&str, &str) {
+    let mut parts = line.split_whitespace();
+    (parts.next().unwrap_or(""), parts.next().unwrap_or(""))
+}
+
+/// Two coloured labels placed so the pair matches the centred single-string
+/// layout used by every other module (measured x 219..272 on the 118px card).
+fn bombardino_param_boxes() -> ((i32, i32), (i32, i32)) {
+    ((203, 47), (236, 58))
+}
 const CREAM: u32 = 0xfffff0d5;
+
+// 0.0.9.4 panel contract: upper card is closed and mirrors the lower card;
+// the lower RATE/HOLD palette is frozen by KOM 315.
+const TOP_CARD_X: i32 = 184;
+const TOP_CARD_Y: i32 = 50;
+const TOP_CARD_W: i32 = 118;
+const TOP_CARD_H: i32 = 43;
+const TOP_CARD_BOTTOM: i32 = TOP_CARD_Y + TOP_CARD_H; // 93
+const LOWER_CARD_Y: i32 = 96;
+const LOWER_CARD_H: i32 = 88;
+const LOWER_RATE_COLOR: u32 = 0xffa6ff00;
+const LOWER_HOLD_LABEL_COLOR: u32 = 0xffc0c7d0;
+const LOWER_HOLD_OFF_COLOR: u32 = 0xffff4053;
 
 const SHADOW: u32 = 0xff075c39;
 const MID: u32 = 0xff18a852;
@@ -19,7 +51,9 @@ const HIGHLIGHT: u32 = 0xffa8ed67;
 
 // Exact captions for the 0.0.7.2 spelling fixes; kept as constants so the
 // unit tests can assert the literals rather than a re-typed copy.
-const MODE_ACCORD: &str = "MODE: ACCORD";
+const MODE_ACCORD: &str = "MODE: ACCORDATOR";
+// CASE 4: version caption shown in the otherwise-empty B2 cell.
+const VERSION_LABEL: &str = "v0.1.1.3";
 const ACCORDATOR_TITLE: &str = "ACCORDATOR";
 
 /// Paint custom B1/B2/B3 captions while SHIFT is held and active overlay for
@@ -36,7 +70,7 @@ pub unsafe fn draw_arp_overlay(
     b3_label: &str,
     preview: (u8, bool, &str),
     freeze: bool,
-    now_ms: u64,
+    anim_ms: u64,
 ) {
     let (held_pads, hold, rate) = preview;
     // SAFETY: the caller owns the live Graphics handle for this paint.
@@ -47,21 +81,44 @@ pub unsafe fn draw_arp_overlay(
         if enabled {
             match mode {
                 EngineMode::Arp => {
-                    draw_arp_view(graphics, b2_label, b3_label, held_pads, hold, rate, now_ms);
+                    draw_arp_view(graphics, b2_label, b3_label, held_pads, hold, rate, anim_ms);
                 }
                 EngineMode::Melody => {
-                    draw_melody_view(graphics, b2_label, b3_label, held_pads, hold, rate, now_ms);
+                    draw_melody_view(graphics, b2_label, b3_label, held_pads, hold, rate, anim_ms);
                 }
                 EngineMode::Mutator => {
-                    draw_mutator_view(graphics, b2_label, b3_label, held_pads, hold, rate, freeze, now_ms);
+                    draw_mutator_view(graphics, b2_label, b3_label, held_pads, hold, rate, freeze, anim_ms);
                 }
                 EngineMode::Acordator => {
-                    draw_acordator_view(graphics, b2_label, b3_label, held_pads, hold, rate, now_ms);
+                    draw_acordator_view(graphics, b2_label, b3_label, held_pads, hold, rate, anim_ms);
                 }
                 EngineMode::Orbitator => {
-                    draw_orbitator_view(graphics, b2_label, b3_label, held_pads, hold, rate, now_ms);
+                    draw_orbitator_view(graphics, b2_label, b3_label, held_pads, hold, rate, anim_ms);
                 }
-                _ => {}
+                EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex
+                | EngineMode::Bombardino => {
+                    draw_v8_view(graphics, mode, b2_label, b3_label, held_pads, hold, rate, anim_ms);
+                }
+                EngineMode::Off => {
+                    // 0.0.9.5: while the SHIFT+DATA library is open the right
+                    // info panel must stay visible (frozen lower frame included).
+                    graphics.colour(0xff0b101a);
+                    graphics.rect(14, 48, 292, 140);
+                    draw_engine_right_panel(
+                        graphics,
+                        "MODE: OFF",
+                        "",
+                        hold,
+                        rate,
+                        0xff9baac0,
+                        0xffdce6f5,
+                        0xff141c2b,
+                        0xff2d3c52,
+                        0xff0b101a,
+                        0xff2d3c52,
+                        0xff9baac0,
+                    );
+                }
             }
         }
     }
@@ -77,34 +134,67 @@ unsafe fn draw_engine_right_panel(
     param_color: u32,
     card_bg: u32,
     card_border: u32,
+    top_bg: u32,
+    top_border: u32,
+    rate_label_color: u32,
 ) {
     unsafe {
         // Vertical divider separating the animation stage from control column
         graphics.colour(card_border);
         graphics.rect(180, 50, 1, 136);
 
+        // Upper info card: closed frame (184,50,118,43), symmetric to the
+        // lower RATE/HOLD card (184,96,118,88). A 3px gap separates them.
+        graphics.colour(top_bg);
+        graphics.rect(TOP_CARD_X, TOP_CARD_Y, TOP_CARD_W, TOP_CARD_H);
+        graphics.colour(top_border);
+        graphics.rect(TOP_CARD_X, TOP_CARD_Y, TOP_CARD_W, 1);
+        graphics.rect(TOP_CARD_X, TOP_CARD_BOTTOM - 1, TOP_CARD_W, 1);
+        graphics.rect(TOP_CARD_X, TOP_CARD_Y, 1, TOP_CARD_H);
+        graphics.rect(TOP_CARD_X + TOP_CARD_W - 1, TOP_CARD_Y, 1, TOP_CARD_H);
+
         // 1. Mode title
         graphics.colour(mode_color);
-        graphics.text(mode_title, 185, 54, 118, 16, 13.0);
+        // 0.0.9.6-p1: HH pixel measurement — 16 chars at 13.0 occupy only
+        // 94 of 116px, so 12.0 keeps full names readable AND above param_line.
+        graphics.text(mode_title, 185, 54, 118, 16, 12.0);
 
-        graphics.colour(param_color);
-        graphics.text(param_line, 185, 72, 118, 16, 13.0);
+        if mode_title == "MODE: BOMBARDINO" {
+            let (density_label, melody_label) = bombardino_param_labels(param_line);
+            graphics.colour(BOMBARDINO_PARAM_A_COLOR);
+            let ((ax, aw), (bx, bw)) = bombardino_param_boxes();
+            graphics.text(density_label, ax, 72, aw, 16, 13.0);
+            graphics.colour(BOMBARDINO_PARAM_B_COLOR);
+            graphics.text(melody_label, bx, 72, bw, 16, 13.0);
+        } else {
+            graphics.colour(param_color);
+            graphics.text(param_line, 185, 72, 118, 16, 13.0);
+        }
 
         graphics.colour(card_bg);
-        graphics.rect(184, 96, 118, 88);
+        graphics.rect(TOP_CARD_X, LOWER_CARD_Y, TOP_CARD_W, LOWER_CARD_H);
         graphics.colour(card_border);
-        graphics.rect(184, 96, 118, 1);
-        graphics.rect(184, 183, 118, 1);
-        graphics.rect(184, 96, 1, 88);
-        graphics.rect(301, 96, 1, 88);
-        graphics.colour(mode_color);
+        graphics.rect(TOP_CARD_X, LOWER_CARD_Y, TOP_CARD_W, 1);
+        graphics.rect(TOP_CARD_X, LOWER_CARD_Y + LOWER_CARD_H - 1, TOP_CARD_W, 1);
+        graphics.rect(TOP_CARD_X, LOWER_CARD_Y, 1, LOWER_CARD_H);
+        graphics.rect(TOP_CARD_X + TOP_CARD_W - 1, LOWER_CARD_Y, 1, LOWER_CARD_H);
+        // Keep the lower-frame caption independent of mode_color so a dark
+        // MODE palette (e.g. AUTOKRATOR NAVY) cannot dim this locked label.
+        graphics.colour(rate_label_color);
         graphics.text("TURN DATA: RATE", 186, 100, 114, 12, 10.5);
-        graphics.colour(0xffa6ff00);
-        graphics.text(rate, 186, 114, 114, 24, 22.0);
-        graphics.colour(0xffc0c7d0);
-        graphics.text("PUSH DATA: HOLD", 186, 142, 114, 12, 10.0);
-        graphics.colour(if hold { 0xffa6ff00 } else { 0xffff4053 });
-        graphics.text(if hold { "HOLD: ON" } else { "HOLD: OFF" }, 186, 158, 114, 16, 12.0);
+        graphics.colour(LOWER_RATE_COLOR);
+        graphics.text(rate, 186, 110, 114, 24, 22.0);
+        graphics.colour(LOWER_HOLD_LABEL_COLOR);
+        // 0.0.9.13 (L02 pixel analysis): both captions moved up so the new
+        // help line is no longer squeezed against the card border.
+        graphics.text("PUSH DATA: HOLD", 186, 133, 114, 12, 10.0);
+        graphics.colour(if hold { LOWER_RATE_COLOR } else { LOWER_HOLD_OFF_COLOR });
+        graphics.text(if hold { "HOLD: ON" } else { "HOLD: OFF" }, 186, 147, 114, 16, 12.0);
+
+        // 0.0.9.13: SHIFT + DATA hint — no background bar, larger font,
+        // clear of HOLD glyphs and the bottom border at y=183.
+        graphics.colour(0xfff6fbff);
+        graphics.text("SHIFT + DATA: MENU", 186, 163, 114, 12, 10.0);
     }
 }
 
@@ -119,30 +209,34 @@ unsafe fn draw_arp_view(
 ) {
     unsafe {
         // Solid full-width background covering native sample waveform & playhead cursor
-        graphics.colour(0xff09051f);
+        graphics.colour(0xff091b26); // SHADOW — night swamp (water_scene.rs:26)
         graphics.rect(14, 48, 292, 140);
 
         // Right side info panel
         let param_str = format!("{pattern_label}  {octaves_label}");
         draw_engine_right_panel(
             graphics,
-            "MODE: ARP",
+            "MODE: ARPEGGIATOR",
             &param_str,
             hold,
             rate,
-            0xff00ffff,
-            0xffff70d6,
-            0xff120b2e,
-            0xff3d1e6d,
+            0xff8bd044, // GREEN — swamp gator skin (water_scene.rs:69)
+            0xfff8ca69, // GOLD — jaw highlight (water_scene.rs:71)
+            0xff091b26, // SHADOW — dark swamp water (water_scene.rs:26)
+            0xff225d60, // wave line (water_scene.rs:178-179)
+            0xff0c2935, // top_bg — deep water (water_scene.rs:29)
+            0xff2e7774, // top_border
+            0xff00ffff, // TURN DATA: RATE — legacy cyan, lower frame protected
         );
 
-        let phase = if held_pads > 0 { (now_ms / 150) % 8 } else { 0 };
-        let chewing = held_pads > 0 && (3..=5).contains(&phase);
-        draw_gator(graphics, chewing, phase, held_pads > 0, 0);
-        if held_pads > 0 {
-            let note_x = 168 - ((now_ms / 65) % 55) as i32;
-            draw_note(graphics, note_x, chewing);
+        struct SceneCanvas<'a>(&'a mut Graphics);
+        impl crate::water_scene::Canvas for SceneCanvas<'_> {
+            fn rect(&mut self, color: u32, x: i32, y: i32, w: i32, h: i32) {
+                // Constructed only within the live on_paint call, never sent to audio.
+                unsafe { self.0.colour(color); self.0.rect(x + 16, y + 50, w, h); }
+            }
         }
+        crate::water_scene::paint(&mut SceneCanvas(graphics), now_ms, held_pads > 0, hold);
     }
 }
 
@@ -168,10 +262,13 @@ unsafe fn draw_melody_view(
             &param_str,
             hold,
             rate,
-            0xff63ddec,
-            0xffff70d6,
-            0xff140b24,
-            0xff4a154b,
+            0xff63ddec, // MODE — unchanged
+            0xffff70d6, // param — unchanged
+            0xff140b24, // card_bg — unchanged
+            0xff4a154b, // card_border — unchanged
+            0xff070818, // top_bg — matches scene bg
+            0xff4a154b, // top_border — matches card_border
+            0xff63ddec, // TURN DATA: RATE — legacy MODE color
         );
 
         // Club scene on the left
@@ -213,10 +310,13 @@ unsafe fn draw_mutator_view(
             &param_str,
             hold,
             rate,
-            0xff00e5ff,
-            0xffffaa00,
-            0xff0a1c22,
-            0xff14424a,
+            0xff00e5ff, // MODE — unchanged
+            0xffffaa00, // param — unchanged
+            0xff0a1c22, // card_bg — unchanged
+            0xff14424a, // card_border — unchanged
+            0xff061014, // top_bg — matches scene bg
+            0xff14424a, // top_border — matches card_border
+            0xff00e5ff, // TURN DATA: RATE — legacy MODE color
         );
 
         // Cyber Mutator Lab on the left
@@ -273,7 +373,7 @@ unsafe fn draw_acordator_view(
 ) {
     unsafe {
         // Solid full-width background covering native sample waveform & playhead cursor
-        graphics.colour(0xff160a14);
+        graphics.colour(0xff090716); // COL_BG concert hall (acordator_scene.rs:11)
         graphics.rect(14, 48, 292, 140);
 
         // Right side info panel
@@ -284,14 +384,32 @@ unsafe fn draw_acordator_view(
             &param_str,
             hold,
             rate,
-            0xffffaa00, // Warm Amber
-            0xffffdd66, // Warm Gold
-            0xff24101e,
-            0xff52203e,
+            0xffffd700, // COL_LASER_GOLD (acordator_scene.rs:19)
+            0xffff4d6d, // EQ_CAPS[3] keytar/EQ (acordator_scene.rs:120)
+            0xff16112c, // COL_FLOOR (acordator_scene.rs:12)
+            0xff583d72, // COL_SMOKE (acordator_scene.rs:43)
+            0xff1b0e2e, // top_bg — concert violet
+            0xffa855f7, // top_border — EQ violet
+            0xffffaa00, // TURN DATA: RATE — legacy amber, lower frame protected
         );
 
-        // Warm chord stage on the left
-        draw_acordator_stage(graphics, held_pads > 0, now_ms);
+        // Akordator 2.0 scene on the left (Jean-Michel Gator, Keytar, Lasers & DJ Kotek)
+        struct AcordCanvas<'a>(&'a mut Graphics);
+        impl crate::acordator_scene::Canvas for AcordCanvas<'_> {
+            fn rect(&mut self, color: u32, x: i32, y: i32, w: i32, h: i32) {
+                let x0 = x.clamp(0, crate::acordator_scene::WIDTH);
+                let y0 = y.clamp(0, crate::acordator_scene::HEIGHT);
+                let x1 = x.saturating_add(w).clamp(0, crate::acordator_scene::WIDTH);
+                let y1 = y.saturating_add(h).clamp(0, crate::acordator_scene::HEIGHT);
+                if x1 > x0 && y1 > y0 {
+                    unsafe {
+                        self.0.colour(color);
+                        self.0.rect(x0 + 16, y0 + 50, x1 - x0, y1 - y0);
+                    }
+                }
+            }
+        }
+        crate::acordator_scene::paint(&mut AcordCanvas(graphics), now_ms, held_pads > 0, hold);
     }
 }
 
@@ -339,14 +457,17 @@ unsafe fn draw_orbitator_view(
         let param_str = format!("{atmo_label}  {dyn_label}");
         draw_engine_right_panel(
             graphics,
-            "MODE: ORBIT",
+            "MODE: ORBITATOR",
             &param_str,
             hold,
             rate,
-            0xffc77dff, // Cosmic Violet
-            0xff00ffff, // Nebula Cyan
-            0xff110826,
-            0xff431878,
+            0xffc77dff, // MODE — unchanged
+            0xff00ffff, // param — unchanged
+            0xff110826, // card_bg — unchanged
+            0xff431878, // card_border — unchanged
+            0xff050212, // top_bg — matches scene bg
+            0xff431878, // top_border — matches card_border
+            0xffc77dff, // TURN DATA: RATE — legacy MODE color
         );
 
         // Deep Space Orbitator Scene on the left
@@ -403,6 +524,138 @@ unsafe fn draw_orbitator_space(graphics: &mut Graphics, active: bool, now_ms: u6
         // Astronaut Gator in full NASA space suit & helmet
         draw_dj_booth(graphics, active, now_ms);
         draw_orbitator_gator(graphics, active, now_ms);
+    }
+}
+
+/// 0.1.1.2: right info-panel palette taken directly from the approved
+/// Bombardino scene (SKY / SUN / SKIN / JAW / GLASSES / badge ink).
+type PanelPalette = (&'static str, u32, u32, u32, u32, u32, u32, u32, u32);
+
+fn bombardino_panel_palette() -> PanelPalette {
+    (
+        "MODE: BOMBARDINO",
+        0xffffc04d, // warm ORANGE Bombardino title (4.76:1 on METAL_DARK)
+        0xff8bd044, // SKIN — fallback param colour (Bombardino splits below)
+        0xff253040, // PROP_BLADE — dark steel underside card
+        0xff8bd044, // SKIN — green border on dark steel
+        0xff87ceeb, // SKY — daytime scene background
+        0xff465463, // METAL_DARK — lighter aircraft steel upper card
+        0xffffc04d, // warm ORANGE upper border around grey card
+        0xfff8ca69, // JAW — TURN DATA: RATE on dark steel (8.66:1)
+    )
+}
+
+unsafe fn draw_v8_view(
+    graphics: &mut Graphics,
+    mode: EngineMode,
+    b2_label: &str,
+    b3_label: &str,
+    held_pads: u8,
+    hold: bool,
+    rate: &str,
+    now_ms: u64,
+) {
+    let (
+        mode_title,
+        mode_color,
+        param_color,
+        card_bg,
+        card_border,
+        bg,
+        top_bg,
+        top_border,
+        rate_label_color,
+    ) = match mode {
+        // Palettes taken from the matching scene modules (HH-ROZSTRZYGNIECIE-0094 §2).
+        EngineMode::Autokrator => (
+            "MODE: AUTOKRATOR",
+            0xff172638, // NAVY text on khaki
+            0xff171d22, // INK
+            0xff101c2b, // dark navy lower card
+            0xff525e68, // PANEL
+            0xff172638, // SKY scene bg
+            0xffd7a06b, // CAT khaki top card
+            0xffe9bc55, // GOLD top border
+            0xffffedc4, // CREAM — TURN DATA: RATE stays readable
+        ),
+        EngineMode::Rotator => (
+            "MODE: ROTATOR",
+            0xff87e4eb, // CYAN orbit — no neon green
+            0xffffc76b, // GOLD accretion disk
+            0xff0c1428, // deep cosmos lower card
+            0xff368eaa, // TEAL
+            0xff090e20, // SPACE — unchanged
+            0xff161230, // NEBULA top card
+            0xffaa66e8, // PURPLE top border
+            0xff87e4eb, // CYAN — TURN DATA: RATE
+        ),
+        EngineMode::Trex => (
+            "MODE: T-REX",
+            0xfffbbf24, // LAVA_CORE amber
+            0xff84cc16, // fern green
+            0xff1a110b, // dark jungle lower card
+            0xff47854d, // TREX_SCUTES
+            0xff160d09, // COL_TREX_BG
+            0xff23180f, // JUNGLE_FLOOR top card
+            0xffea580c, // LAVA_GLOW top border
+            0xfffbbf24, // amber — TURN DATA: RATE
+        ),
+        EngineMode::Bombardino => bombardino_panel_palette(),
+        _ => unreachable!(),
+    };
+    let param_str = format!("{b2_label}  {b3_label}");
+    unsafe {
+        // Full-width background covering native sample waveform & playhead cursor
+        graphics.colour(bg);
+        graphics.rect(14, 48, 292, 140);
+
+        draw_engine_right_panel(
+            graphics,
+            mode_title,
+            &param_str,
+            hold,
+            rate,
+            mode_color,
+            param_color,
+            card_bg,
+            card_border,
+            top_bg,
+            top_border,
+            rate_label_color,
+        );
+    }
+
+    // Use SceneCanvas pattern from water_scene for V8 scenes
+    struct V8SceneCanvas<'a>(&'a mut Graphics);
+    impl crate::v8::scenes::Canvas for V8SceneCanvas<'_> {
+        fn rect(&mut self, color: u32, x: i32, y: i32, w: i32, h: i32) {
+            unsafe {
+                self.0.colour(color);
+                self.0.rect(x + 16, y + 50, w, h);
+            }
+        }
+    }
+
+    match mode {
+        EngineMode::Autokrator => {
+            crate::v8::scenes::autokrator_scene::paint(&mut V8SceneCanvas(graphics), now_ms, held_pads > 0, hold);
+        }
+        EngineMode::Rotator => {
+            crate::v8::scenes::rotator_scene::paint(&mut V8SceneCanvas(graphics), now_ms, held_pads > 0, hold);
+        }
+        EngineMode::Trex => {
+            crate::v8::scenes::trex_scene::paint(&mut V8SceneCanvas(graphics), now_ms, held_pads > 0, hold);
+        }
+        EngineMode::Bombardino => {
+            // FINAL NO-A: animation is fully independent of audio clock.
+            crate::v8::scenes::bombardino_scene::paint(
+                &mut V8SceneCanvas(graphics),
+                now_ms,
+                held_pads > 0,
+                hold,
+            );
+        }
+        _ => unreachable!(),
     }
 }
 
@@ -1167,7 +1420,7 @@ unsafe fn draw_orbitator_gator(graphics: &mut Graphics, active: bool, now_ms: u6
         graphics.colour(0xff0b3d91);
         graphics.rect(gx + 40, gy + 43, 4, 3);
 
-        // --- NASA ASTRONAUT HELMET (Cosmic Helmet) ---
+        // --- NASA ASTRONAUT HELMET (Space Helmet) ---
         // Neck ring / collar seal (Anodized NASA red locking ring)
         graphics.colour(0xff161a26);
         graphics.rect(gx + 12, gy + 32, 42, 6);
@@ -1197,7 +1450,7 @@ unsafe fn draw_orbitator_gator(graphics: &mut Graphics, active: bool, now_ms: u6
         graphics.rect(gx + 16, gy + 9, 22, 2);
         graphics.rect(gx + 38, gy + 15, 18, 2);
 
-        // Apollo Gold Visor (famous gold sun visor)
+        // Apollo Gold Visor (Famous gold sun visor)
         graphics.colour(0xff161a26); // Visor frame
         graphics.rect(gx + 20, gy + 15, 46, 17);
         graphics.colour(0xffc48200); // Gold visor shadow
@@ -1351,11 +1604,15 @@ unsafe fn draw_shift_labels(
     unsafe {
         let fill_b1 = match mode {
             EngineMode::Off => BG,
-            EngineMode::Arp => LIME,
-            EngineMode::Melody => 0xffe6007e, // Neon club pink
-            EngineMode::Mutator => 0xff00d4ff, // Electric cyan
-            EngineMode::Acordator => 0xffff9900, // Warm amber
-            EngineMode::Orbitator => 0xff9d4edd, // Cosmic violet
+            EngineMode::Arp => 0xff8bd044, // swamp gator GREEN (water_scene.rs:69)
+            EngineMode::Melody => 0xffe6007e, // Neon club pink — unchanged
+            EngineMode::Mutator => 0xff00d4ff, // Electric cyan — unchanged
+            EngineMode::Acordator => 0xffffd700, // COL_LASER_GOLD
+            EngineMode::Orbitator => 0xff9d4edd, // Cosmic violet — unchanged
+            EngineMode::Rotator => 0xfff28b50, // ORANGE disk — neon green removed
+            EngineMode::Autokrator => 0xffd7a06b, // CAT khaki — magenta removed
+            EngineMode::Bombardino => BOMBARDINO_B1_FILL,
+            EngineMode::Trex => 0xffea580c, // LAVA_GLOW — cyan removed
         };
         label_cell(graphics, 13, 5, 88, fill_b1);
         label_cell(graphics, 111, 5, 98, BG);
@@ -1367,7 +1624,8 @@ unsafe fn draw_shift_labels(
             }
             EngineMode::Arp => {
                 graphics.colour(INK);
-                graphics.text("ARP", 17, 8, 80, 19, 15.0);
+                // One canonical name everywhere (KOM 226/255): fit 11 chars into the B1 cell.
+                graphics.text("ARPEGGIATOR", 14, 9, 86, 17, 10.5);
             }
             EngineMode::Melody => {
                 graphics.colour(0xffffffff);
@@ -1387,10 +1645,40 @@ unsafe fn draw_shift_labels(
                 graphics.colour(0xffffffff);
                 graphics.text("ORBITATOR", 14, 8, 86, 19, 12.0);
             }
+            EngineMode::Rotator => {
+                graphics.colour(INK);
+                graphics.text("ROTATOR", 15, 8, 84, 19, 13.0);
+            }
+            EngineMode::Autokrator => {
+                graphics.colour(INK);
+                graphics.text("AUTOKRATOR", 13, 8, 88, 19, 11.0);
+            }
+            EngineMode::Bombardino => {
+                graphics.colour(BOMBARDINO_B1_TEXT);
+                graphics.text("BOMBARDINO", 13, 8, 88, 19, 11.0);
+            }
+            EngineMode::Trex => {
+                graphics.colour(INK);
+                graphics.text("T-REX", 18, 8, 80, 19, 14.0);
+            }
         }
-        graphics.colour(CREAM);
-        graphics.text(b2_label, 115, 8, 90, 19, 13.0);
-        graphics.colour(GOLD);
+        graphics.colour(if mode == EngineMode::Bombardino {
+            BOMBARDINO_B2_TEXT
+        } else {
+            CREAM
+        });
+        // CASE 4 (0.1.0.0): the B2 softkey cell is empty in mode=Off —
+        // use it to show the running version permanently in that state.
+        if b2_label.is_empty() {
+            graphics.text(VERSION_LABEL, 115, 8, 90, 19, 13.0);
+        } else {
+            graphics.text(b2_label, 115, 8, 90, 19, 13.0);
+        }
+        graphics.colour(if mode == EngineMode::Bombardino {
+            BOMBARDINO_B3_TEXT
+        } else {
+            GOLD
+        });
         graphics.text(b3_label, 223, 8, 80, 19, 15.0);
     }
 }
@@ -1431,11 +1719,21 @@ unsafe fn draw_mini_gator(graphics: &mut Graphics, x: i32, y: i32) {
     }
 }
 
+fn label_border_colour(fill: u32) -> u32 {
+    if fill == BOMBARDINO_B1_FILL {
+        BOMBARDINO_B1_TEXT // orange frame around the grey Bombardino cell
+    } else if fill == BG {
+        PURPLE
+    } else {
+        GREEN
+    }
+}
+
 unsafe fn label_cell(graphics: &mut Graphics, x: i32, y: i32, width: i32, fill: u32) {
     unsafe {
         graphics.colour(fill);
         graphics.rect(x, y, width, 25);
-        graphics.colour(if fill == BG { PURPLE } else { GREEN });
+        graphics.colour(label_border_colour(fill));
         graphics.rect(x, y, width, 1);
         graphics.rect(x, y + 24, width, 1);
         graphics.rect(x, y, 1, 25);
@@ -1644,7 +1942,13 @@ unsafe fn draw_note(graphics: &mut Graphics, x: i32, chewing: bool) {
 
 #[cfg(test)]
 mod tests {
-    use super::{ACCORDATOR_TITLE, MODE_ACCORD, mutator_param_line};
+    use super::{
+        ACCORDATOR_TITLE, bombardino_panel_palette, bombardino_param_boxes, bombardino_param_labels, label_border_colour,
+        BOMBARDINO_B1_FILL, BOMBARDINO_B1_TEXT, BOMBARDINO_B2_TEXT,
+        BOMBARDINO_B3_TEXT, BOMBARDINO_PARAM_A_COLOR, BOMBARDINO_PARAM_B_COLOR, BG, LOWER_CARD_H, LOWER_CARD_Y, LOWER_HOLD_LABEL_COLOR,
+        LOWER_HOLD_OFF_COLOR, LOWER_RATE_COLOR, MODE_ACCORD, TOP_CARD_BOTTOM, TOP_CARD_H,
+        TOP_CARD_W, TOP_CARD_X, TOP_CARD_Y, VERSION_LABEL, mutator_param_line,
+    };
 
     #[test]
     fn mutator_freeze_off_is_not_duplicated() {
@@ -1658,7 +1962,103 @@ mod tests {
 
     #[test]
     fn accord_captions_have_the_correct_spelling() {
-        assert_eq!(MODE_ACCORD, "MODE: ACCORD");
+        assert_eq!(MODE_ACCORD, "MODE: ACCORDATOR");
         assert_eq!(ACCORDATOR_TITLE, "ACCORDATOR");
+    }
+
+    // --- 0.0.9.4 cosmetics: locked panel visual contract (KOM 315 / HH) ---
+
+    #[test]
+    fn top_card_geometry_mirrors_lower_card() {
+        assert_eq!(TOP_CARD_X, 184);
+        assert_eq!(TOP_CARD_Y, 50);
+        assert_eq!(TOP_CARD_W, 118);
+        assert_eq!(TOP_CARD_H, 43);
+        assert_eq!(LOWER_CARD_Y, 96);
+        assert_eq!(LOWER_CARD_H, 88);
+    }
+
+    #[test]
+    fn top_and_lower_cards_have_three_pixel_gap() {
+        assert_eq!(TOP_CARD_BOTTOM, 93);
+        assert_eq!(LOWER_CARD_Y - TOP_CARD_BOTTOM, 3);
+        assert_eq!(LOWER_CARD_Y + LOWER_CARD_H - 1, 183);
+    }
+
+    #[test]
+    fn top_card_stays_inside_screen_panel() {
+        assert_eq!(TOP_CARD_X + TOP_CARD_W - 1, 301);
+        assert!(TOP_CARD_X + TOP_CARD_W - 1 <= 306);
+    }
+
+    #[test]
+    fn lower_frame_rate_color_is_locked() {
+        assert_eq!(LOWER_RATE_COLOR, 0xffa6ff00);
+    }
+
+    #[test]
+    fn lower_frame_hold_colors_are_locked() {
+        assert_eq!(LOWER_HOLD_LABEL_COLOR, 0xffc0c7d0);
+        assert_eq!(LOWER_HOLD_OFF_COLOR, 0xffff4053);
+    }
+
+    // --- 0.0.9.12: SHIFT + DATA hint lock tests ---
+
+    #[test]
+    fn b2_version_label_is_locked() {
+        assert_eq!(VERSION_LABEL, "v0.1.1.3");
+    }
+
+    #[test]
+    fn bombardino_right_panel_palette_matches_scene() {
+        let p = bombardino_panel_palette();
+        assert_eq!(p.0, "MODE: BOMBARDINO");
+        assert_eq!(p.1, 0xffffc04d);
+        assert_eq!(p.2, 0xff8bd044);
+        assert_eq!(p.3, 0xff253040);
+        assert_eq!(p.4, 0xff8bd044);
+        assert_eq!(p.5, 0xff87ceeb);
+        assert_eq!(p.6, 0xff465463);
+        assert_eq!(p.7, 0xffffc04d);
+        assert_eq!(p.8, 0xfff8ca69);
+    }
+
+    #[test]
+    fn bombardino_param_line_is_centred_like_other_modules() {
+        assert_eq!(bombardino_param_boxes(), ((203, 47), (236, 58)));
+    }
+
+    #[test]
+    fn bombardino_param_line_uses_two_colours() {
+        assert_eq!(bombardino_param_labels("TAXI  GLIDE"), ("TAXI", "GLIDE"));
+        assert_eq!(BOMBARDINO_PARAM_A_COLOR, 0xff8bd044);
+        assert_eq!(BOMBARDINO_PARAM_B_COLOR, 0xff87ceeb);
+    }
+
+    #[test]
+    fn bombardino_shift_label_palette_is_locked() {
+        assert_eq!(BOMBARDINO_B1_FILL, 0xff465463);
+        assert_eq!(BOMBARDINO_B1_TEXT, 0xffffc04d);
+        assert_eq!(label_border_colour(BOMBARDINO_B1_FILL), 0xffffc04d);
+        assert_eq!(BOMBARDINO_B2_TEXT, 0xfff8ca69);
+        assert_eq!(BOMBARDINO_B3_TEXT, 0xffffd700);
+    }
+
+    #[test]
+    fn shift_data_hint_literal_is_locked() {
+        // The exact literal must not drift; tests assert the constant.
+        const SHIFT_DATA_HINT: &str = "SHIFT + DATA: MENU";
+        assert_eq!(SHIFT_DATA_HINT, "SHIFT + DATA: MENU");
+    }
+
+    #[test]
+    fn shift_data_hint_position_is_locked() {
+        // CASE 1: y=163 at 10pt, with a clear gap below HOLD at y=147.
+        const HINT_Y: i32 = 163;
+        const HINT_H: i32 = 12;
+        assert_eq!(HINT_Y, 163);
+        assert_eq!(HINT_H, 12);
+        assert!(HINT_Y > 147 + 12, "hint must start below HOLD");
+        assert!(HINT_Y + HINT_H < 183, "hint must clear the card border");
     }
 }

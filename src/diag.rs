@@ -27,6 +27,33 @@ static CTX_HOLD: AtomicU8 = AtomicU8::new(0);
 static CTX_L16: AtomicU8 = AtomicU8::new(0);
 static CTX_FRZ: AtomicU8 = AtomicU8::new(0);
 
+// Clock telemetry from the render thread. Four plain atomics; no locks, no I/O.
+static CLOCK_BPM_BITS: AtomicU32 = AtomicU32::new(0);
+static CLOCK_RATE_IDX: AtomicU8 = AtomicU8::new(0);
+static CLOCK_STEP: AtomicU64 = AtomicU64::new(0);
+static CLOCK_GRID_ERR_US: AtomicI64 = AtomicI64::new(0);
+
+/// Read-only animation access to the scheduler's NEXT step index.
+pub fn clock_step() -> u64 {
+    CLOCK_STEP.load(Ordering::Relaxed)
+}
+
+/// Existing telemetry measures time since the previous grid deadline.
+pub fn clock_step_age_ms() -> u64 {
+    (CLOCK_GRID_ERR_US.load(Ordering::Relaxed).max(0) as u64) / 1000
+}
+
+/// Publish one clock sample from `State::tick()` on the audio thread.
+///
+/// `bpm: None` (encoded as zero bits, an impossible musical tempo) renders as
+/// `null` in the heartbeat; `step`/`grid_err_us` are zero when not playing.
+pub fn set_clock(bpm: Option<f32>, rate_idx: u8, step: u64, grid_err_us: i64) {
+    CLOCK_BPM_BITS.store(bpm.map_or(0, f32::to_bits), Ordering::Relaxed);
+    CLOCK_RATE_IDX.store(rate_idx, Ordering::Relaxed);
+    CLOCK_STEP.store(step, Ordering::Relaxed);
+    CLOCK_GRID_ERR_US.store(grid_err_us, Ordering::Relaxed);
+}
+
 /// Published from `on_paint` (UI thread) so the heartbeat can show whether
 /// mode switching and HOLD were actually registered by the mod.
 pub fn set_context(mode: u8, enabled: bool, hold: bool, l16: bool, freeze: bool) {
@@ -71,8 +98,20 @@ pub fn tick() {
         return;
     }
     let idle = now_ms.saturating_sub(LAST_ACTIVITY_MS.load(Ordering::Relaxed));
+    let bpm_bits = CLOCK_BPM_BITS.load(Ordering::Relaxed);
+    let bpm = if bpm_bits == 0 {
+        "null".to_owned()
+    } else {
+        format!("{:.3}", f32::from_bits(bpm_bits))
+    };
+    let rate_idx = usize::from(CLOCK_RATE_IDX.load(Ordering::Relaxed));
+    let rate = crate::StepRate::ALL
+        .get(rate_idx)
+        .map_or("?", |step_rate| step_rate.label());
+    // Existing fields keep their order; clock telemetry is appended so older
+    // log parsers can keep reading the original prefix unchanged.
     let line = format!(
-        "[AG6] t={now_ms} steps={} last_pad={} note={} pitch={} idle_ms={idle} mode={} en={} hold={} l16={} frz={}\n",
+        "[AG6] t={now_ms} steps={} last_pad={} note={} pitch={} idle_ms={idle} mode={} en={} hold={} l16={} frz={} bpm={} rate={} step={} grid_err_us={}\n",
         STEPS.load(Ordering::Relaxed),
         LAST_PAD.load(Ordering::Relaxed),
         LAST_NOTE.load(Ordering::Relaxed),
@@ -82,6 +121,10 @@ pub fn tick() {
         CTX_HOLD.load(Ordering::Relaxed),
         CTX_L16.load(Ordering::Relaxed),
         CTX_FRZ.load(Ordering::Relaxed),
+        bpm,
+        rate,
+        CLOCK_STEP.load(Ordering::Relaxed),
+        CLOCK_GRID_ERR_US.load(Ordering::Relaxed),
     );
     eprintln!("{}", line.trim_end());
     append_rotated(&line);

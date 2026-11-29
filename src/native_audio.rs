@@ -12,6 +12,7 @@ use crate::{
     ScheduledEvent, StepRate, VoicingStyle, tempo, transport_clock,
     transport_playback::TransportPlayback,
 };
+use crate::dsp;
 
 const RENDER_OFFSET: usize = 0x18dbcc0;
 const RENDER_VTABLE: usize = 0x6e3b220;
@@ -151,10 +152,42 @@ static CHORD_MOOD: AtomicUsize = AtomicUsize::new(0);
 static VOICING_STYLE: AtomicUsize = AtomicUsize::new(0);
 static ORBIT_ATMOSPHERE: AtomicUsize = AtomicUsize::new(0);
 static ORBIT_DYNAMICS: AtomicUsize = AtomicUsize::new(0);
+static AUTO_PATTERN: AtomicUsize = AtomicUsize::new(0);
+static AUTO_FEEL: AtomicUsize = AtomicUsize::new(0);
+static ROTOR_ORBIT: AtomicUsize = AtomicUsize::new(0);
+static ROTOR_DEPTH: AtomicUsize = AtomicUsize::new(0);
+static BOMBARDINO_DENSITY: AtomicUsize = AtomicUsize::new(0);
+static BOMBARDINO_MELODY: AtomicUsize = AtomicUsize::new(0);
+static TREX_CHASE: AtomicUsize = AtomicUsize::new(0);
+static TREX_DANGER: AtomicUsize = AtomicUsize::new(0);
 
 pub fn set_mode(mode: EngineMode) {
     MODE.store(mode as usize, Release);
     g_arp_mode.store(mode as u32, Release);
+    // 0.0.9.10 (B01/B04): on engine entry the UI recreates its V8 adapter
+    // from defaults while these atomics kept the previous session's B2/B3
+    // indices. The audio thread then played a third, unknown sequence and
+    // only a pad restart re-applied the correct parameter. Reset them here
+    // so UI label and audio sequence always start from the same value.
+    match mode {
+        EngineMode::Autokrator => {
+            AUTO_PATTERN.store(0, Release);
+            AUTO_FEEL.store(0, Release);
+        }
+        EngineMode::Rotator => {
+            ROTOR_ORBIT.store(0, Release);
+            ROTOR_DEPTH.store(0, Release);
+        }
+        EngineMode::Trex => {
+            TREX_CHASE.store(0, Release);
+            TREX_DANGER.store(0, Release);
+        }
+        EngineMode::Bombardino => {
+            BOMBARDINO_DENSITY.store(0, Release);
+            BOMBARDINO_MELODY.store(0, Release);
+        }
+        _ => {}
+    }
 }
 
 pub fn set_melody_bars(bars: BarLength) {
@@ -191,6 +224,38 @@ pub fn set_orbit_atmosphere(atmosphere: OrbitAtmosphere) {
 
 pub fn set_orbit_dynamics(dynamics: OrbitDynamics) {
     ORBIT_DYNAMICS.store(dynamics as usize, Release);
+}
+
+pub fn set_auto_pattern(pattern: crate::v8::AutoPattern) {
+    AUTO_PATTERN.store(pattern as usize, Release);
+}
+
+pub fn set_auto_feel(feel: crate::v8::AutoFeel) {
+    AUTO_FEEL.store(feel as usize, Release);
+}
+
+pub fn set_rotor_orbit(orbit: crate::v8::RotorOrbit) {
+    ROTOR_ORBIT.store(orbit as usize, Release);
+}
+
+pub fn set_rotor_depth(depth: crate::v8::RotorDepth) {
+    ROTOR_DEPTH.store(depth as usize, Release);
+}
+
+pub fn set_trex_chase(chase: crate::v8::TrexChase) {
+    TREX_CHASE.store(chase as usize, Release);
+}
+
+pub fn set_bombardino_density(chase: crate::v8::BombardinoDensity) {
+    BOMBARDINO_DENSITY.store(chase as usize, Release);
+}
+
+pub fn set_trex_danger(danger: crate::v8::TrexDanger) {
+    TREX_DANGER.store(danger as usize, Release);
+}
+
+pub fn set_bombardino_melody(danger: crate::v8::BombardinoMelody) {
+    BOMBARDINO_MELODY.store(danger as usize, Release);
 }
 
 pub fn set_pattern(pattern: Pattern) {
@@ -244,7 +309,9 @@ pub fn capture(event: &mut NoteEvent<'_>) -> Option<NoteFlow> {
             }
             let pitch = pad.pitch.and_then(|p| i8::try_from(p).ok()).unwrap_or(0);
             let serial = SERIAL.fetch_add(1, Relaxed).wrapping_add(1);
-            let velocity = (event.velocity.clamp(0.0, 1.0) * f32::from(u16::MAX)).round() as u16;
+            // Non-finite or non-positive strikes are rejected; finite values are clamped
+            // to [0, 1] before the 16-bit conversion so no cast can overflow.
+            let velocity = dsp::velocity_to_u16(event.velocity).unwrap_or(1).max(1);
             let bits = (u64::from(serial) << 32)
                 | (u64::from(velocity.max(1)) << 16)
                 | (u64::from(pitch as u8) << 8)
@@ -401,6 +468,10 @@ impl State {
             3 => EngineMode::Mutator,
             4 => EngineMode::Acordator,
             5 => EngineMode::Orbitator,
+            6 => EngineMode::Autokrator,
+            7 => EngineMode::Rotator,
+            8 => EngineMode::Trex,
+            9 => EngineMode::Bombardino,
             _ => EngineMode::Off,
         };
         let transport_snapshot = transport_clock::snapshot(engine, image::base());
@@ -462,6 +533,33 @@ impl State {
                     self.transport_playback.set_orbit_atmosphere(OrbitAtmosphere::ALL[atmo_idx]);
                     let dyn_idx = ORBIT_DYNAMICS.load(Acquire) % OrbitDynamics::ALL.len();
                     self.transport_playback.set_orbit_dynamics(OrbitDynamics::ALL[dyn_idx]);
+                } else if mode == EngineMode::Autokrator {
+                    let pat_idx = AUTO_PATTERN.load(Acquire) % crate::v8::AutoPattern::ALL.len();
+                    self.transport_playback.set_auto_pattern(crate::v8::AutoPattern::ALL[pat_idx]);
+                    self.playback.set_auto_pattern(crate::v8::AutoPattern::ALL[pat_idx]);
+                    let feel_idx = AUTO_FEEL.load(Acquire) % crate::v8::AutoFeel::ALL.len();
+                    self.transport_playback.set_auto_feel(crate::v8::AutoFeel::ALL[feel_idx]);
+                    self.playback.set_auto_feel(crate::v8::AutoFeel::ALL[feel_idx]);
+                } else if mode == EngineMode::Rotator {
+                    let orbit_idx = ROTOR_ORBIT.load(Acquire) % crate::v8::RotorOrbit::ALL.len();
+                    self.transport_playback.set_rotor_orbit(crate::v8::RotorOrbit::ALL[orbit_idx]);
+                    self.playback.set_rotor_orbit(crate::v8::RotorOrbit::ALL[orbit_idx]);
+                    let depth_idx = ROTOR_DEPTH.load(Acquire) % crate::v8::RotorDepth::ALL.len();
+                    self.transport_playback.set_rotor_depth(crate::v8::RotorDepth::ALL[depth_idx]);
+                    self.playback.set_rotor_depth(crate::v8::RotorDepth::ALL[depth_idx]);
+                } else if mode == EngineMode::Bombardino {
+                    // C1: only the transport-synchronised engine ticks here.
+                    let density_idx = BOMBARDINO_DENSITY.load(Acquire) % crate::v8::BombardinoDensity::ALL.len();
+                    self.transport_playback.set_bombardino_density(crate::v8::BombardinoDensity::ALL[density_idx]);
+                    let melody_idx = BOMBARDINO_MELODY.load(Acquire) % crate::v8::BombardinoMelody::ALL.len();
+                    self.transport_playback.set_bombardino_melody(crate::v8::BombardinoMelody::ALL[melody_idx]);
+                } else if mode == EngineMode::Trex {
+                    let chase_idx = TREX_CHASE.load(Acquire) % crate::v8::TrexChase::ALL.len();
+                    self.transport_playback.set_trex_chase(crate::v8::TrexChase::ALL[chase_idx]);
+                    self.playback.set_trex_chase(crate::v8::TrexChase::ALL[chase_idx]);
+                    let danger_idx = TREX_DANGER.load(Acquire) % crate::v8::TrexDanger::ALL.len();
+                    self.transport_playback.set_trex_danger(crate::v8::TrexDanger::ALL[danger_idx]);
+                    self.playback.set_trex_danger(crate::v8::TrexDanger::ALL[danger_idx]);
                 }
 
                 for pad in 0..16 {
@@ -473,7 +571,7 @@ impl State {
                     if self.inputs[pad] != next {
                         self.inputs[pad] = next;
                         let vel = if next != 0 {
-                            Some(f32::from(Key::unpack(next, pad as u8).velocity) / f32::from(u16::MAX))
+                            Some(dsp::normalize_velocity(Key::unpack(next, pad as u8).velocity))
                         } else {
                             None
                         };
@@ -496,6 +594,8 @@ impl State {
                         self.output(engine, event);
                     }
                 }
+                // The free-running clock is idle while MPC transport drives playback.
+                crate::diag::set_clock(bpm, rate_idx as u8, 0, 0);
                 return;
             }
 
@@ -540,6 +640,33 @@ impl State {
                 self.playback.set_orbit_atmosphere(OrbitAtmosphere::ALL[atmo_idx]);
                 let dyn_idx = ORBIT_DYNAMICS.load(Acquire) % OrbitDynamics::ALL.len();
                 self.playback.set_orbit_dynamics(OrbitDynamics::ALL[dyn_idx]);
+            } else if mode == EngineMode::Autokrator {
+                let pat_idx = AUTO_PATTERN.load(Acquire) % crate::v8::AutoPattern::ALL.len();
+                self.playback.set_auto_pattern(crate::v8::AutoPattern::ALL[pat_idx]);
+                self.transport_playback.set_auto_pattern(crate::v8::AutoPattern::ALL[pat_idx]);
+                let feel_idx = AUTO_FEEL.load(Acquire) % crate::v8::AutoFeel::ALL.len();
+                self.playback.set_auto_feel(crate::v8::AutoFeel::ALL[feel_idx]);
+                self.transport_playback.set_auto_feel(crate::v8::AutoFeel::ALL[feel_idx]);
+            } else if mode == EngineMode::Rotator {
+                let orbit_idx = ROTOR_ORBIT.load(Acquire) % crate::v8::RotorOrbit::ALL.len();
+                self.playback.set_rotor_orbit(crate::v8::RotorOrbit::ALL[orbit_idx]);
+                self.transport_playback.set_rotor_orbit(crate::v8::RotorOrbit::ALL[orbit_idx]);
+                let depth_idx = ROTOR_DEPTH.load(Acquire) % crate::v8::RotorDepth::ALL.len();
+                self.playback.set_rotor_depth(crate::v8::RotorDepth::ALL[depth_idx]);
+                self.transport_playback.set_rotor_depth(crate::v8::RotorDepth::ALL[depth_idx]);
+            } else if mode == EngineMode::Bombardino {
+                // C1: only the free-running engine ticks here.
+                let density_idx = BOMBARDINO_DENSITY.load(Acquire) % crate::v8::BombardinoDensity::ALL.len();
+                self.playback.set_bombardino_density(crate::v8::BombardinoDensity::ALL[density_idx]);
+                let melody_idx = BOMBARDINO_MELODY.load(Acquire) % crate::v8::BombardinoMelody::ALL.len();
+                self.playback.set_bombardino_melody(crate::v8::BombardinoMelody::ALL[melody_idx]);
+            } else if mode == EngineMode::Trex {
+                let chase_idx = TREX_CHASE.load(Acquire) % crate::v8::TrexChase::ALL.len();
+                self.playback.set_trex_chase(crate::v8::TrexChase::ALL[chase_idx]);
+                self.transport_playback.set_trex_chase(crate::v8::TrexChase::ALL[chase_idx]);
+                let danger_idx = TREX_DANGER.load(Acquire) % crate::v8::TrexDanger::ALL.len();
+                self.playback.set_trex_danger(crate::v8::TrexDanger::ALL[danger_idx]);
+                self.transport_playback.set_trex_danger(crate::v8::TrexDanger::ALL[danger_idx]);
             }
             let off = self.playback.set_rate(rate);
             self.output(engine, off);
@@ -575,7 +702,7 @@ impl State {
             for &(pad, bits) in &pending[..count] {
                 let off = self.playback.press(
                     pad as u8,
-                    f32::from(Key::unpack(bits, pad as u8).velocity) / f32::from(u16::MAX),
+                    dsp::normalize_velocity(Key::unpack(bits, pad as u8).velocity),
                 );
                 if off.is_some() {
                     self.output(engine, off);
@@ -585,6 +712,10 @@ impl State {
             for event in self.playback.tick(now, bpm) {
                 self.output(engine, event);
             }
+            // Render-thread telemetry is four relaxed atomic stores: the 1 Hz
+            // heartbeat reads them, so this path still performs no I/O.
+            let (step, grid_err_us) = self.playback.clock_telemetry(now).unwrap_or((0, 0));
+            crate::diag::set_clock(bpm, rate_idx as u8, step, grid_err_us);
             if self.playback.selected() == 0
                 && let Some(key) = self.voice.take()
             {
@@ -604,7 +735,11 @@ impl State {
                         send(engine, old_key, false);
                     }
 
-                    let raw_bits = self.inputs[usize::from(step.pad)];
+                    // Step pad ids must never index outside the 16-slot input array.
+                    let Some(pad_index) = dsp::saturate_pad_id(step.pad) else {
+                        return;
+                    };
+                    let raw_bits = self.inputs[pad_index];
                     if raw_bits == 0 {
                         return;
                     }
@@ -619,9 +754,9 @@ impl State {
                         key.note = ACTIVE_SAMPLE_NOTE.load(Acquire);
                     }
 
-                    // Protect against extreme pitch transposition. Firmware 16 Levels range is [-24, +24].
-                    let total_pitch = i32::from(key.pitch) + i32::from(step.transpose);
-                    key.pitch = total_pitch.clamp(-24, 24) as i8;
+                    // Widen before adding so i8 cannot overflow, then clamp to the
+                    // firmware 16 Levels pitch range [-24, +24].
+                    key.pitch = dsp::transpose_pitch(key.pitch, step.transpose);
 
                     send(engine, key, true);
                     crate::diag::note_on(key.pad, key.note, key.pitch);
@@ -630,8 +765,11 @@ impl State {
                 Some(ScheduledEvent::NoteOff { pad }) => {
                     if let Some(key) = self.voice.take() {
                         send(engine, key, false);
-                    } else if self.inputs[usize::from(pad)] != 0 {
-                        let mut key = Key::unpack(self.inputs[usize::from(pad)], pad);
+                    } else if let Some(pad_index) = dsp::saturate_pad_id(pad) {
+                        if self.inputs[pad_index] == 0 {
+                            return;
+                        }
+                        let mut key = Key::unpack(self.inputs[pad_index], pad);
                         let active_pad = ACTIVE_SAMPLE_PAD.load(Acquire);
                         if active_pad < 16 {
                             key.pad = active_pad;
@@ -655,7 +793,7 @@ unsafe fn send(engine: usize, key: Key, on: bool) {
     let tag: u32 = 3 | ((u32::from(key.pad) & 0xf) << 12);
     packet.0[8..12].copy_from_slice(&tag.to_le_bytes());
     let velocity = if on {
-        f32::from(key.velocity) / f32::from(u16::MAX)
+        dsp::normalize_velocity(key.velocity)
     } else {
         0.0
     };
@@ -696,6 +834,34 @@ unsafe fn send(engine: usize, key: Key, on: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn v8_params_reset_on_mode_entry() {
+        // B01/B04: stale atomics made audio play a third, unknown sequence.
+        set_auto_pattern(crate::v8::AutoPattern::ALL[3]);
+        set_auto_feel(crate::v8::AutoFeel::ALL[3]);
+        set_rotor_orbit(crate::v8::RotorOrbit::Orbit);
+        set_rotor_depth(crate::v8::RotorDepth::Deep);
+        set_trex_chase(crate::v8::TrexChase::Frenzy);
+        set_trex_danger(crate::v8::TrexDanger::High);
+        set_bombardino_density(crate::v8::BombardinoDensity::Machine);
+        set_bombardino_melody(crate::v8::BombardinoMelody::Tech);
+        assert_ne!(AUTO_PATTERN.load(Acquire), 0);
+        assert_ne!(ROTOR_ORBIT.load(Acquire), 0);
+        assert_ne!(TREX_CHASE.load(Acquire), 0);
+
+        for mode in [EngineMode::Autokrator, EngineMode::Rotator, EngineMode::Trex, EngineMode::Bombardino] {
+            set_mode(mode);
+        }
+        assert_eq!(AUTO_PATTERN.load(Acquire), 0);
+        assert_eq!(AUTO_FEEL.load(Acquire), 0);
+        assert_eq!(ROTOR_ORBIT.load(Acquire), 0);
+        assert_eq!(ROTOR_DEPTH.load(Acquire), 0);
+        assert_eq!(TREX_CHASE.load(Acquire), 0);
+        assert_eq!(TREX_DANGER.load(Acquire), 0);
+        assert_eq!(BOMBARDINO_DENSITY.load(Acquire), 0);
+        assert_eq!(BOMBARDINO_MELODY.load(Acquire), 0);
+    }
 
     #[test]
     fn key_preserves_pad_index_and_builds_firmware_tag() {

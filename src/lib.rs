@@ -5,8 +5,11 @@
 //! runs generated pad retriggers on the native audio thread.
 
 mod acordator;
+mod acordator_scene;
 mod arp;
 mod diag;
+mod dsp;
+mod engine_browser;
 mod melody;
 mod mutator;
 mod native_audio;
@@ -19,6 +22,8 @@ pub(crate) mod splash_art;
 mod tempo;
 mod transport_clock;
 mod transport_playback;
+mod v8;
+mod water_scene;
 
 pub use acordator::{AcordatorEngine, ChordMood, VoicingStyle};
 pub use arp::{ArpEngine, Pattern, Step, StepEngine};
@@ -27,6 +32,7 @@ pub use mutator::{MutatorEngine, MutationIntensity};
 pub use orbitator::{OrbitAtmosphere, OrbitDynamics, OrbitatorEngine};
 pub use playback::{EngineMode, Playback};
 pub use scheduler::{ArpScheduler, ScheduledEvent, StepRate};
+pub use v8::{AutoFeel, AutoPattern, AutokratorAdapter, RotorDepth, RotorOrbit, RotatorAdapter, TrexAdapter, TrexChase, TrexDanger, V8Engine, V8EngineKind};
 
 use core::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, Ordering};
 
@@ -179,6 +185,76 @@ enum Screen {
 
 /// Mode transition used by SHIFT+B1. Staging builds can cap the reachable
 /// engines so each stage is tested in isolation.
+/// Apply an engine selection through the one canonical path shared by
+/// SHIFT+B1 and the SHIFT+DATA engine library (0.0.9.5). Returns the SDK
+/// action code for the softkey repaint.
+fn apply_engine_mode_to(
+    module: &mut ArpeggiGator,
+    mode: EngineMode,
+) -> u32 {
+    module.mode = mode;
+    module.enabled = mode != EngineMode::Off;
+    module.engine.clear();
+    module.melody_engine.clear();
+    module.mutator_engine.clear();
+    module.acordator_engine.clear();
+    module.orbitator_engine.clear();
+    module.v8_engine.clear();
+    match mode {
+        EngineMode::Autokrator => {
+            module.v8_engine.set_kind(crate::v8::V8EngineKind::Autokrator);
+            // X01: `set_kind()` is a no-op when the kind is unchanged and
+            // `clear()` keeps the old parameters, while native_audio::set_mode()
+            // zeroes its atomics. Re-entering the same engine then showed a
+            // stale B2/B3 label in UI and a default sequence in audio — a
+            // completely different pattern, not a phase shift.
+            module.v8_engine.set_auto_pattern(crate::v8::AutoPattern::default());
+            module.v8_engine.set_auto_feel(crate::v8::AutoFeel::default());
+        }
+        EngineMode::Rotator => {
+            module.v8_engine.set_kind(crate::v8::V8EngineKind::Rotator);
+            module.v8_engine.set_rotor_orbit(crate::v8::RotorOrbit::default());
+            module.v8_engine.set_rotor_depth(crate::v8::RotorDepth::default());
+        }
+        EngineMode::Trex => {
+            module.v8_engine.set_kind(crate::v8::V8EngineKind::Trex);
+            module.v8_engine.set_trex_chase(crate::v8::TrexChase::default());
+            module.v8_engine.set_trex_danger(crate::v8::TrexDanger::default());
+        }
+        EngineMode::Bombardino => {
+            module.v8_engine.set_kind(crate::v8::V8EngineKind::Bombardino);
+            module.v8_engine.set_bombardino_density(crate::v8::BombardinoDensity::default());
+            module.v8_engine.set_bombardino_melody(crate::v8::BombardinoMelody::default());
+        }
+        _ => {}
+    }
+    let hold_bit = PREVIEW_STATE.load(Ordering::Acquire) & HOLD_ENABLED;
+    if mode == EngineMode::Off {
+        PREVIEW_STATE.store(0, Ordering::Release);
+    } else if mode == EngineMode::Arp {
+        PREVIEW_STATE.store(PREVIEW_ENABLED | hold_bit, Ordering::Release);
+    } else {
+        PREVIEW_STATE.store(PREVIEW_ENABLED | MODE_MELODY | hold_bit, Ordering::Release);
+    }
+    #[cfg(feature = "native-audio")]
+    {
+        native_audio::panic();
+        native_audio::set_mode(mode);
+    }
+    match mode {
+        EngineMode::Arp => 1,
+        EngineMode::Melody => 8,
+        EngineMode::Mutator => 9,
+        EngineMode::Acordator => 10,
+        EngineMode::Orbitator => 11,
+        EngineMode::Autokrator => 12,
+        EngineMode::Rotator => 13,
+        EngineMode::Trex => 14,
+        EngineMode::Bombardino => 15,
+        EngineMode::Off => 2,
+    }
+}
+
 fn next_engine_mode(mode: EngineMode) -> EngineMode {
     #[cfg(feature = "stage-arp-only")]
     if mode != EngineMode::Off {
@@ -194,7 +270,50 @@ fn next_engine_mode(mode: EngineMode) -> EngineMode {
         EngineMode::Melody => EngineMode::Mutator,
         EngineMode::Mutator => EngineMode::Acordator,
         EngineMode::Acordator => EngineMode::Orbitator,
-        EngineMode::Orbitator => EngineMode::Off,
+        EngineMode::Orbitator => EngineMode::Autokrator,
+        EngineMode::Autokrator => EngineMode::Rotator,
+        EngineMode::Rotator => EngineMode::Trex,
+        EngineMode::Trex => EngineMode::Bombardino,
+        EngineMode::Bombardino => EngineMode::Off,
+    }
+}
+
+/// Advance the UI-thread animation clock only while the scene is running.
+///
+/// `now` is the raw SDK wall clock (`clock::now_ms()` cast to `u64`). Passing
+/// that value straight into the scenes makes a `running: false -> true`
+/// transition start at `now % period` instead of phase 0. Accumulating only
+/// the elapsed deltas gives every new run a phase-0 anchor. All arithmetic is
+/// saturating so a backwards/jumping clock cannot wrap the phase.
+const ANIMATION_PHASE_STEP_MS: u64 = 150;
+
+fn advance_anim_ms(
+    anim_ms: u64,
+    last: Option<u64>,
+    now: u64,
+    running: bool,
+) -> (u64, Option<u64>) {
+    if running {
+        match last {
+            Some(prev) if now < prev => (anim_ms, Some(now)),
+            Some(prev) => {
+                // Only whole 150 ms steps advance the phase. An extra repaint
+                // caused by SHIFT arrives with a partial delta; keeping the
+                // unconsumed remainder in `last` prevents < 150 ms frame
+                // intervals from starving the animation while capping phase to
+                // real elapsed time.
+                let dt = now - prev;
+                let steps = dt / ANIMATION_PHASE_STEP_MS;
+                let consumed = steps.saturating_mul(ANIMATION_PHASE_STEP_MS);
+                (
+                    anim_ms.saturating_add(consumed),
+                    Some(prev.saturating_add(consumed)),
+                )
+            }
+            None => (anim_ms, Some(now)),
+        }
+    } else {
+        (0, None)
     }
 }
 
@@ -209,8 +328,12 @@ struct ArpeggiGator {
     orbitator_engine: OrbitatorEngine,
     orbit_atmosphere: OrbitAtmosphere,
     orbit_dynamics: OrbitDynamics,
+    v8_engine: V8Engine,
     scheduler: ArpScheduler,
     mode: EngineMode,
+    // 0.0.9.5: SHIFT+DATA engine library. Browsing is audition-safe: the
+    // running engine and audio are untouched until DATA confirms the choice.
+    browser: engine_browser::EngineBrowser,
     melody_bars: BarLength,
     melody_variant: MelodyVariant,
     mutator_intensity: MutationIntensity,
@@ -223,6 +346,10 @@ struct ArpeggiGator {
     consumed_data: bool,
     led_mask: u32,
     loop_audition_active: bool,
+    // UI-thread only: animation phase anchored at the last running edge.
+    // `#[derive(Default)]` gives 0 / None, i.e. phase 0 on first paint.
+    anim_ms: u64,
+    last_anim_now_ms: Option<u64>,
 }
 
 impl ArpeggiGator {
@@ -250,6 +377,7 @@ impl ArpeggiGator {
     }
 
     fn reset_engine_state(&mut self) {
+        self.browser.close(); // G3: double-STOP / reset dismisses the library
         self.enabled = false;
         self.mode = EngineMode::Off;
         #[cfg(feature = "native-audio")]
@@ -262,6 +390,7 @@ impl ArpeggiGator {
         self.mutator_engine.clear();
         self.acordator_engine.clear();
         self.orbitator_engine.clear();
+        self.v8_engine.clear();
         PREVIEW_STATE.store(0, Ordering::Release);
         BACKGROUND_PLAYBACK_ACTIVE.store(false, Ordering::Release);
         LAST_STOP_MS.store(0, Ordering::Release);
@@ -279,10 +408,9 @@ impl ArpeggiGator {
                 self.reset_engine_state();
             }
             if chop_mode {
-                if self.in_16_levels || self.enabled || self.mode != EngineMode::Off {
-                    self.in_16_levels = false;
-                    self.reset_engine_state();
-                }
+                // Firmware chop view confirms 16 Levels. Enter/sync, never exit
+                // just because the engine is armed (KOM 312/313, B1).
+                self.in_16_levels = true;
             } else if lighting::has_native_lighting() {
                 let native_16_levels = lighting::is_16_levels_lit();
                 if self.in_16_levels != native_16_levels {
@@ -309,6 +437,7 @@ impl ArpeggiGator {
         }
         IN_16_LEVELS_ACTIVE.store(self.is_16_levels_active(), Ordering::Release);
     }
+
 }
 
 impl Mod for ArpeggiGator {
@@ -365,7 +494,52 @@ impl Mod for ArpeggiGator {
         }
         if event.code == button::SHIFT {
             SHIFT_ACTIVE.store(event.pressed, Ordering::Release);
+            // Clear the softkey row a few frames after SHIFT is released so a
+            // stale mod caption (e.g. "+0" under B3) does not stay on screen.
+            if !event.pressed {
+                // Let the firmware restore its own softkey captions. Scheduling
+                // CLEAR_FRAMES here overpainted them with a black strip (KOM 309).
+                draw::repaint_painted();
+            }
             DASHBOARD_REFRESH_UNTIL_MS.store(clock::now_ms() + 500, Ordering::Release);
+        }
+
+        // 0.0.9.5 — engine library under SHIFT+DATA.
+        // Browsing is audition-safe: no engine/audio change until DATA confirms.
+        // Plain DATA (without SHIFT) below still toggles HOLD exactly as before.
+        if self.browser.open && !self.is_16_levels_active() {
+            self.browser.close(); // leaving 16 Levels dismisses the menu
+        }
+        if self.browser.open {
+            // G4 (HH p1): SHIFT+B1/B2 must not switch the running engine or
+            // its parameters underneath an open, audition-safe library.
+            if event.pressed && (event.code == BUTTON_B1 || event.code == BUTTON_B2) {
+                return ButtonFlow::Consume;
+            }
+            if event.code == BUTTON_B3 && event.pressed {
+                self.browser.close();
+                self.consumed_buttons |= 4; // swallow B3 release too
+                draw::repaint_painted();
+                return ButtonFlow::Consume;
+            }
+            if event.code == button::DATA && event.pressed {
+                let chosen = self.browser.selected();
+                self.browser.close();
+                self.consumed_data = true; // swallow DATA release, no HOLD toggle
+                action = apply_engine_mode_to(self, chosen);
+                draw::repaint_painted();
+                return ButtonFlow::Consume;
+            }
+        } else if event.code == button::DATA
+            && event.pressed
+            && event.shift
+            && self.is_16_levels_active()
+        {
+            self.browser.show(self.mode);
+            self.consumed_data = true; // G2b: swallow DATA release while open
+            DASHBOARD_REFRESH_UNTIL_MS.store(clock::now_ms() + 500, Ordering::Release);
+            draw::repaint_painted();
+            return ButtonFlow::Consume;
         }
 
         let flow = if event.code == button::DATA && !event.pressed && self.consumed_data {
@@ -407,6 +581,7 @@ impl Mod for ArpeggiGator {
                         BACKGROUND_PLAYBACK_ACTIVE.store(false, Ordering::Release);
                         LAST_STOP_MS.store(0, Ordering::Release);
                     } else {
+                        self.browser.close(); // G3: leaving 16 Levels closes menu
                         CLEAR_FRAMES.store(3, Ordering::Release);
                         draw::repaint_painted();
                         if self.should_continue_in_background() {
@@ -455,35 +630,7 @@ impl Mod for ArpeggiGator {
                 ButtonFlow::Forward
             } else if bit == 1 {
                 self.consumed_buttons |= bit;
-                let hold_bit = PREVIEW_STATE.load(Ordering::Acquire) & HOLD_ENABLED;
-                self.mode = next_engine_mode(self.mode);
-                self.enabled = self.mode != EngineMode::Off;
-                self.engine.clear();
-                self.melody_engine.clear();
-                self.mutator_engine.clear();
-                self.acordator_engine.clear();
-                self.orbitator_engine.clear();
-                if self.mode == EngineMode::Off {
-                    PREVIEW_STATE.store(0, Ordering::Release);
-                } else if self.mode == EngineMode::Arp {
-                    PREVIEW_STATE.store(PREVIEW_ENABLED | hold_bit, Ordering::Release);
-                } else {
-                    PREVIEW_STATE
-                        .store(PREVIEW_ENABLED | MODE_MELODY | hold_bit, Ordering::Release);
-                }
-                #[cfg(feature = "native-audio")]
-                {
-                    native_audio::panic();
-                    native_audio::set_mode(self.mode);
-                }
-                action = match self.mode {
-                    EngineMode::Arp => 1,
-                    EngineMode::Melody => 8,
-                    EngineMode::Mutator => 9,
-                    EngineMode::Acordator => 10,
-                    EngineMode::Orbitator => 11,
-                    EngineMode::Off => 2,
-                };
+                action = apply_engine_mode_to(self, next_engine_mode(self.mode));
                 ButtonFlow::Consume
             } else if bit == 2 {
                 self.consumed_buttons |= bit;
@@ -506,6 +653,39 @@ impl Mod for ArpeggiGator {
                     self.orbitator_engine.set_atmosphere(self.orbit_atmosphere);
                     #[cfg(feature = "native-audio")]
                     native_audio::set_orbit_atmosphere(self.orbit_atmosphere);
+                } else if self.mode == EngineMode::Autokrator {
+                    let p = self.v8_engine.b2_label();
+                    // Find current pattern and cycle
+                    if let Some(idx) = crate::v8::AutoPattern::ALL.iter().position(|&pat| pat.label() == p) {
+                        let next = crate::v8::AutoPattern::ALL[(idx + 1) % crate::v8::AutoPattern::ALL.len()];
+                        self.v8_engine.set_auto_pattern(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_auto_pattern(next);
+                    }
+                } else if self.mode == EngineMode::Rotator {
+                    let o = self.v8_engine.b2_label();
+                    if let Some(idx) = crate::v8::RotorOrbit::ALL.iter().position(|&orb| orb.label() == o) {
+                        let next = crate::v8::RotorOrbit::ALL[(idx + 1) % crate::v8::RotorOrbit::ALL.len()];
+                        self.v8_engine.set_rotor_orbit(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_rotor_orbit(next);
+                    }
+                } else if self.mode == EngineMode::Bombardino {
+                    let c = self.v8_engine.b2_label();
+                    if let Some(idx) = crate::v8::BombardinoDensity::ALL.iter().position(|&ch| ch.label() == c) {
+                        let next = crate::v8::BombardinoDensity::ALL[(idx + 1) % crate::v8::BombardinoDensity::ALL.len()];
+                        self.v8_engine.set_bombardino_density(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_bombardino_density(next);
+                    }
+                } else if self.mode == EngineMode::Trex {
+                    let c = self.v8_engine.b2_label();
+                    if let Some(idx) = crate::v8::TrexChase::ALL.iter().position(|&ch| ch.label() == c) {
+                        let next = crate::v8::TrexChase::ALL[(idx + 1) % crate::v8::TrexChase::ALL.len()];
+                        self.v8_engine.set_trex_chase(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_trex_chase(next);
+                    }
                 } else {
                     let _pattern = self.engine.cycle_pattern();
                     #[cfg(feature = "native-audio")]
@@ -534,6 +714,38 @@ impl Mod for ArpeggiGator {
                     self.orbitator_engine.set_dynamics(self.orbit_dynamics);
                     #[cfg(feature = "native-audio")]
                     native_audio::set_orbit_dynamics(self.orbit_dynamics);
+                } else if self.mode == EngineMode::Autokrator {
+                    let f = self.v8_engine.b3_label();
+                    if let Some(idx) = crate::v8::AutoFeel::ALL.iter().position(|&feel| feel.label() == f) {
+                        let next = crate::v8::AutoFeel::ALL[(idx + 1) % crate::v8::AutoFeel::ALL.len()];
+                        self.v8_engine.set_auto_feel(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_auto_feel(next);
+                    }
+                } else if self.mode == EngineMode::Rotator {
+                    let d = self.v8_engine.b3_label();
+                    if let Some(idx) = crate::v8::RotorDepth::ALL.iter().position(|&dep| dep.label() == d) {
+                        let next = crate::v8::RotorDepth::ALL[(idx + 1) % crate::v8::RotorDepth::ALL.len()];
+                        self.v8_engine.set_rotor_depth(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_rotor_depth(next);
+                    }
+                } else if self.mode == EngineMode::Bombardino {
+                    let d = self.v8_engine.b3_label();
+                    if let Some(idx) = crate::v8::BombardinoMelody::ALL.iter().position(|&dan| dan.label() == d) {
+                        let next = crate::v8::BombardinoMelody::ALL[(idx + 1) % crate::v8::BombardinoMelody::ALL.len()];
+                        self.v8_engine.set_bombardino_melody(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_bombardino_melody(next);
+                    }
+                } else if self.mode == EngineMode::Trex {
+                    let d = self.v8_engine.b3_label();
+                    if let Some(idx) = crate::v8::TrexDanger::ALL.iter().position(|&dan| dan.label() == d) {
+                        let next = crate::v8::TrexDanger::ALL[(idx + 1) % crate::v8::TrexDanger::ALL.len()];
+                        self.v8_engine.set_trex_danger(next);
+                        #[cfg(feature = "native-audio")]
+                        native_audio::set_trex_danger(next);
+                    }
                 } else {
                     self.additional_notes = (self.additional_notes + 1) % 4;
                     #[cfg(feature = "native-audio")]
@@ -564,6 +776,12 @@ impl Mod for ArpeggiGator {
 
     fn on_encoder(&mut self, event: EncoderEvent) -> EncoderFlow {
         let _guard = UiEventGuard::enter();
+        if self.browser.open {
+            self.browser.turn(event.delta);
+            DASHBOARD_REFRESH_UNTIL_MS.store(clock::now_ms() + 500, Ordering::Release);
+            draw::repaint_painted();
+            return EncoderFlow::Consume;
+        }
         if !self.enabled || !self.is_16_levels_active() || SHIFT_ACTIVE.load(Ordering::Acquire) {
             return EncoderFlow::Forward;
         }
@@ -616,6 +834,9 @@ impl Mod for ArpeggiGator {
                         EngineMode::Mutator => self.mutator_engine.press(pad, event.velocity),
                         EngineMode::Acordator => self.acordator_engine.press(pad, event.velocity),
                         EngineMode::Orbitator => self.orbitator_engine.press(pad, event.velocity),
+                        EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino => {
+                            self.v8_engine.press(pad, event.velocity)
+                        }
                         _ => self.engine.press(pad, event.velocity),
                     }
                 }
@@ -625,6 +846,9 @@ impl Mod for ArpeggiGator {
                         EngineMode::Mutator => self.mutator_engine.release(pad),
                         EngineMode::Acordator => self.acordator_engine.release(pad),
                         EngineMode::Orbitator => self.orbitator_engine.release(pad),
+                        EngineMode::Autokrator | EngineMode::Rotator | EngineMode::Trex | EngineMode::Bombardino => {
+                            self.v8_engine.release(pad)
+                        }
                         _ => self.engine.release(pad),
                     }
                     if self.enabled && self.is_16_levels_active() {
@@ -653,9 +877,19 @@ impl Mod for ArpeggiGator {
             return;
         }
         probe::on_paint();
+        if self.browser.open && !self.is_16_levels_active() {
+            self.browser.close();
+        }
         let now = clock::now_ms();
         diag::tick();
         let preview = PREVIEW_STATE.load(Ordering::Acquire);
+        // Variant S (KOM 280): HOLD armed without active/latched pads stays
+        // still so SHIFT repaints cannot crank an idle scene.
+        let running = (preview & PAD_MASK) != 0;
+        let (anim_ms, last_anim_now_ms) =
+            advance_anim_ms(self.anim_ms, self.last_anim_now_ms, now as u64, running);
+        self.anim_ms = anim_ms;
+        self.last_anim_now_ms = last_anim_now_ms;
         diag::set_context(
             self.mode as u8,
             self.enabled,
@@ -680,9 +914,16 @@ impl Mod for ArpeggiGator {
             let frames = CLEAR_FRAMES.load(Ordering::Acquire);
             if frames > 0 {
                 CLEAR_FRAMES.store(frames - 1, Ordering::Release);
-                unsafe {
-                    graphics.colour(0xff000000);
-                    graphics.rect(14, 48, 292, 30);
+                if frames == 1 {
+                    // Last clearing frame: let the firmware redraw its own
+                    // softkey captions instead of leaving black rectangles.
+                    draw::repaint_painted();
+                } else {
+                    unsafe {
+                        graphics.colour(0xff000000);
+                        graphics.rect(14, 48, 292, 30);
+                        graphics.rect(13, 5, 294, 25);
+                    }
                 }
             }
             return;
@@ -690,13 +931,20 @@ impl Mod for ArpeggiGator {
         let shift_active = SHIFT_ACTIVE.load(Ordering::Acquire);
         let show_shift_menu = self.is_16_levels_active() && shift_active;
         let show_overlay = self.is_16_levels_active() && self.enabled;
-        if !show_shift_menu && !show_overlay {
+        if !show_shift_menu && !show_overlay && !self.browser.open {
             let frames = CLEAR_FRAMES.load(Ordering::Acquire);
             if frames > 0 {
                 CLEAR_FRAMES.store(frames - 1, Ordering::Release);
-                unsafe {
-                    graphics.colour(0xff000000);
-                    graphics.rect(14, 48, 292, 30);
+                if frames == 1 {
+                    // Last clearing frame: let the firmware redraw its own
+                    // softkey captions instead of leaving black rectangles.
+                    draw::repaint_painted();
+                } else {
+                    unsafe {
+                        graphics.colour(0xff000000);
+                        graphics.rect(14, 48, 292, 30);
+                        graphics.rect(13, 5, 294, 25);
+                    }
                 }
             }
             return;
@@ -706,6 +954,11 @@ impl Mod for ArpeggiGator {
             EngineMode::Mutator => self.mutator_intensity.label(),
             EngineMode::Acordator => self.chord_mood.label(),
             EngineMode::Orbitator => self.orbit_atmosphere.label(),
+            EngineMode::Autokrator => self.v8_engine.b2_label(),
+            EngineMode::Rotator => self.v8_engine.b2_label(),
+            EngineMode::Trex => self.v8_engine.b2_label(),
+            EngineMode::Bombardino => self.v8_engine.b2_label(),
+            EngineMode::Off => "",
             _ => self.engine.pattern().label(),
         };
         let b3_formatted;
@@ -714,34 +967,50 @@ impl Mod for ArpeggiGator {
             EngineMode::Mutator => self.mutator_b3_caption(),
             EngineMode::Acordator => self.voicing_style.label(),
             EngineMode::Orbitator => self.orbit_dynamics.label(),
+            EngineMode::Autokrator => self.v8_engine.b3_label(),
+            EngineMode::Rotator => self.v8_engine.b3_label(),
+            EngineMode::Trex => self.v8_engine.b3_label(),
+            EngineMode::Bombardino => self.v8_engine.b3_label(),
+            EngineMode::Off => "",
             _ => {
                 b3_formatted = format!("+{}", self.additional_notes);
                 &b3_formatted
             }
         };
+        // H03 (0.0.9.9): read HOLD fresh right before the splash draw. The
+        // `preview` snapshot was taken at the top of on_paint and could be one
+        // frame stale, shifting the graphics by one frame on HOLD toggle.
+        // This is UI-only and does not touch PAD_MASK / audio.
+        let hold_ui = PREVIEW_STATE.load(Ordering::Acquire) & HOLD_ENABLED != 0;
         // SAFETY: on_paint supplies the live Graphics object on the app's
         // paint path.
         unsafe {
             splash::draw_arp_overlay(
                 graphics,
                 show_shift_menu,
-                self.enabled,
+                self.enabled || self.browser.open,
                 self.mode,
                 b2_label,
                 b3_label,
                 (
                     active.count_ones() as u8,
-                    preview & HOLD_ENABLED != 0,
+                    hold_ui,
                     self.scheduler.rate().label(),
                 ),
                 self.mutator_frozen,
-                now as u64,
+                self.anim_ms,
             )
+        }
+        // 0.0.9.5: menu covers ONLY the left stage; the regular overlay above
+        // has already painted the right info panel with its frozen lower card.
+        if self.browser.open {
+            // SAFETY: on_paint supplies the live Graphics handle.
+            unsafe { self.browser.paint(graphics, self.mode); }
         }
         // Keep our overlay painted over the firmware's moving playhead. The
         // request stays on the UI thread (on_paint) and is throttled to ~30 Hz;
         // no background repaint thread is reintroduced (see 6.0-c/core).
-        if show_shift_menu || show_overlay {
+        if show_shift_menu || show_overlay || self.browser.open {
             let last = LAST_UI_REPAINT_MS.load(Ordering::Relaxed);
             if now.saturating_sub(last) >= 33 {
                 LAST_UI_REPAINT_MS.store(now, Ordering::Relaxed);
@@ -1252,7 +1521,75 @@ mod animation_input_tests {
         module.on_button(button_ev(BUTTON_B3, false, true));
         assert_eq!(module.orbit_dynamics, OrbitDynamics::Calm);
 
-        // 6th SHIFT+B1 -> returns to Off
+        // 6th SHIFT+B1 -> advances to Autokrator
+        module.on_button(button_ev(BUTTON_B1, true, true));
+        module.on_button(button_ev(BUTTON_B1, false, true));
+        assert_eq!(module.mode, EngineMode::Autokrator);
+        assert!(module.enabled);
+        assert_eq!(PREVIEW_STATE.load(Ordering::Acquire) & MODE_MELODY, MODE_MELODY);
+
+        // In Autokrator: SHIFT+B2 cycles pattern
+        assert_eq!(module.v8_engine.b2_label(), AutoPattern::default().label());
+        module.on_button(button_ev(BUTTON_B2, true, true));
+        module.on_button(button_ev(BUTTON_B2, false, true));
+        assert_eq!(module.v8_engine.b2_label(), AutoPattern::Euclid7_16_5_12.label());
+
+        // In Autokrator: SHIFT+B3 cycles feel
+        assert_eq!(module.v8_engine.b3_label(), AutoFeel::default().label());
+        module.on_button(button_ev(BUTTON_B3, true, true));
+        module.on_button(button_ev(BUTTON_B3, false, true));
+        assert_eq!(module.v8_engine.b3_label(), AutoFeel::Rot1.label());
+
+        // 7th SHIFT+B1 -> advances to Rotator
+        module.on_button(button_ev(BUTTON_B1, true, true));
+        module.on_button(button_ev(BUTTON_B1, false, true));
+        assert_eq!(module.mode, EngineMode::Rotator);
+        assert!(module.enabled);
+
+        // In Rotator: SHIFT+B2 cycles orbit
+        assert_eq!(module.v8_engine.b2_label(), RotorOrbit::default().label());
+        module.on_button(button_ev(BUTTON_B2, true, true));
+        module.on_button(button_ev(BUTTON_B2, false, true));
+        assert_eq!(module.v8_engine.b2_label(), RotorOrbit::Stutter.label());
+
+        // In Rotator: SHIFT+B3 cycles depth
+        assert_eq!(module.v8_engine.b3_label(), RotorDepth::default().label());
+        module.on_button(button_ev(BUTTON_B3, true, true));
+        module.on_button(button_ev(BUTTON_B3, false, true));
+        assert_eq!(module.v8_engine.b3_label(), RotorDepth::Medium.label());
+
+        // 8th SHIFT+B1 -> advances to Trex
+        module.on_button(button_ev(BUTTON_B1, true, true));
+        module.on_button(button_ev(BUTTON_B1, false, true));
+        assert_eq!(module.mode, EngineMode::Trex);
+        assert!(module.enabled);
+
+        // In Trex: SHIFT+B2 cycles chase
+        assert_eq!(module.v8_engine.b2_label(), TrexChase::default().label());
+        module.on_button(button_ev(BUTTON_B2, true, true));
+        module.on_button(button_ev(BUTTON_B2, false, true));
+        assert_eq!(module.v8_engine.b2_label(), TrexChase::Hunt.label());
+
+        // In Trex: SHIFT+B3 cycles danger
+        assert_eq!(module.v8_engine.b3_label(), TrexDanger::default().label());
+        module.on_button(button_ev(BUTTON_B3, true, true));
+        module.on_button(button_ev(BUTTON_B3, false, true));
+        assert_eq!(module.v8_engine.b3_label(), TrexDanger::Med.label());
+
+        // 9th SHIFT+B1 -> Bombardino; B2/B3 select fixed density/melody.
+        module.on_button(button_ev(BUTTON_B1, true, true));
+        module.on_button(button_ev(BUTTON_B1, false, true));
+        assert_eq!(module.mode, EngineMode::Bombardino);
+        assert_eq!(module.v8_engine.b2_label(), "TAXI");
+        assert_eq!(module.v8_engine.b3_label(), "GLIDE");
+        module.on_button(button_ev(BUTTON_B2, true, true));
+        module.on_button(button_ev(BUTTON_B2, false, true));
+        module.on_button(button_ev(BUTTON_B3, true, true));
+        module.on_button(button_ev(BUTTON_B3, false, true));
+        assert_eq!(module.v8_engine.b2_label(), "CLIMB");
+        assert_eq!(module.v8_engine.b3_label(), "BANK");
+
+        // 10th SHIFT+B1 -> returns to Off
         module.on_button(button_ev(BUTTON_B1, true, true));
         module.on_button(button_ev(BUTTON_B1, false, true));
         assert_eq!(module.mode, EngineMode::Off);
@@ -1374,12 +1711,16 @@ mod animation_input_tests {
         module.on_button(button_ev(button::DATA, false, false));
         assert_ne!(PREVIEW_STATE.load(Ordering::Acquire) & HOLD_ENABLED, 0);
 
-        // 3. Cycle through active modes: Melody -> Mutator -> Acordator -> Orbitator
+        // 3. Cycle through active modes: Melody -> Mutator -> Acordator -> Orbitator -> Autokrator -> Rotator -> Trex
         for expected_mode in [
             EngineMode::Melody,
             EngineMode::Mutator,
             EngineMode::Acordator,
             EngineMode::Orbitator,
+            EngineMode::Autokrator,
+            EngineMode::Rotator,
+            EngineMode::Trex,
+            EngineMode::Bombardino,
         ] {
             module.on_button(button_ev(BUTTON_B1, true, true));
             module.on_button(button_ev(BUTTON_B1, false, true));
@@ -1392,7 +1733,7 @@ mod animation_input_tests {
             );
         }
 
-        // 4. Next SHIFT + B1 transitions Orbitator -> Off
+        // 4. Next SHIFT + B1 transitions Trex -> Off
         module.on_button(button_ev(BUTTON_B1, true, true));
         module.on_button(button_ev(BUTTON_B1, false, true));
         assert_eq!(module.mode, EngineMode::Off);
@@ -1610,4 +1951,247 @@ mod animation_input_tests {
 
         lighting::reset_lighting();
     }
+
+    #[test]
+    fn chop_mode_sync_keeps_16_levels_without_clearing() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = ArpeggiGator::default();
+        module.on_start();
+        module.in_16_levels = true;
+        CLEAR_FRAMES.store(0, Ordering::Release);
+        module.sync_navigation(true, true);
+        assert!(module.in_16_levels, "chop mode must keep 16 Levels active");
+        assert_eq!(CLEAR_FRAMES.load(Ordering::Acquire), 0, "entering chop mode must not arm clearing");
+    }
+
+    #[test]
+    fn shift_release_does_not_arm_clear_frames() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = ArpeggiGator::default();
+        module.on_start();
+        CLEAR_FRAMES.store(0, Ordering::Release);
+        module.on_button(button_ev(button::SHIFT, true, false));
+        module.on_button(button_ev(button::SHIFT, false, false));
+        assert_eq!(CLEAR_FRAMES.load(Ordering::Acquire), 0, "SHIFT release must let firmware restore its captions");
+    }
+    // ---- 0.0.9.5: engine library under SHIFT+DATA -------------------------
+
+    fn browser_module() -> ArpeggiGator {
+        let mut module = ArpeggiGator::default();
+        module.on_start();
+        // Enter 16 Levels through the real button path so native lighting state
+        // matches `is_16_levels_active()` (on_pitch alone does not lit the pad).
+        module.on_button(button_ev(button::LEVELS, true, false));
+        module.enabled = true;
+        module.mode = EngineMode::Arp;
+        PREVIEW_STATE.store(PREVIEW_ENABLED, Ordering::Release);
+        SHIFT_ACTIVE.store(false, Ordering::Release);
+        module
+    }
+
+    #[test]
+    fn shift_data_opens_browser_without_changing_engine() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        assert_eq!(
+            module.on_button(button_ev(button::DATA, true, true)),
+            ButtonFlow::Consume
+        );
+        assert!(module.browser.open);
+        assert_eq!(module.mode, EngineMode::Arp);
+        assert_eq!(module.browser.selected(), EngineMode::Arp);
+    }
+
+    #[test]
+    fn browsing_is_audition_safe() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        module.on_button(button_ev(button::DATA, true, true));
+        assert_eq!(
+            module.on_encoder(EncoderEvent { surface: 0, delta: 1 }),
+            EncoderFlow::Consume
+        );
+        assert_eq!(module.browser.selected(), EngineMode::Melody);
+        // Audio engine and preview state must be untouched while browsing.
+        assert_eq!(module.mode, EngineMode::Arp);
+        assert_eq!(PREVIEW_STATE.load(Ordering::Acquire), PREVIEW_ENABLED);
+    }
+
+    #[test]
+    fn data_confirm_applies_selected_engine() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        module.on_button(button_ev(button::DATA, true, true));
+        for _ in 0..7 {
+            module.on_encoder(EncoderEvent { surface: 0, delta: 1 });
+        }
+        assert_eq!(module.browser.selected(), EngineMode::Trex);
+        module.on_button(button_ev(button::DATA, true, false));
+        assert!(!module.browser.open);
+        assert_eq!(module.mode, EngineMode::Trex);
+        assert!(module.enabled);
+        assert_eq!(
+            PREVIEW_STATE.load(Ordering::Acquire) & MODE_MELODY,
+            MODE_MELODY
+        );
+    }
+
+    #[test]
+    fn b3_cancels_browser_without_changing_engine() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        module.on_button(button_ev(button::DATA, true, true));
+        module.on_encoder(EncoderEvent { surface: 0, delta: 2 });
+        assert_eq!(
+            module.on_button(button_ev(BUTTON_B3, true, false)),
+            ButtonFlow::Consume
+        );
+        assert!(!module.browser.open);
+        assert_eq!(module.mode, EngineMode::Arp);
+    }
+
+    #[test]
+    fn plain_data_still_toggles_hold() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        // HOLD toggle requires an armed preview (see PREVIEW_STATE.try_update).
+        PREVIEW_STATE.store(PREVIEW_ENABLED, Ordering::Release);
+        assert_eq!(
+            module.on_button(button_ev(button::DATA, true, false)),
+            ButtonFlow::Consume
+        );
+        assert_ne!(PREVIEW_STATE.load(Ordering::Acquire) & HOLD_ENABLED, 0);
+        assert!(!module.browser.open);
+    }
+
+    #[test]
+    fn v8_reentry_syncs_ui_params_with_audio_defaults() {
+        // X01: re-entering the same engine must not leave a stale B2/B3 label
+        // in UI while native_audio::set_mode() resets its atomics to 0.
+        let mut module = ArpeggiGator::default();
+        module.v8_engine.set_kind(crate::v8::V8EngineKind::Rotator);
+        module.v8_engine.set_rotor_orbit(crate::v8::RotorOrbit::Orbit);
+        module.v8_engine.set_rotor_depth(crate::v8::RotorDepth::Deep);
+        assert_eq!(module.v8_engine.b2_label(), "ORBIT");
+
+        let _ = apply_engine_mode_to(&mut module, EngineMode::Rotator);
+        assert_eq!(module.v8_engine.b2_label(), crate::v8::RotorOrbit::default().label());
+        assert_eq!(module.v8_engine.b3_label(), crate::v8::RotorDepth::default().label());
+    }
+
+    #[test]
+    fn shift_b1_b2_cannot_switch_engine_while_browser_is_open() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        module.on_button(button_ev(button::DATA, true, true));
+        assert_eq!(
+            module.on_button(button_ev(BUTTON_B1, true, true)),
+            ButtonFlow::Consume
+        );
+        assert_eq!(
+            module.on_button(button_ev(BUTTON_B2, true, true)),
+            ButtonFlow::Consume
+        );
+        assert!(module.browser.open);
+        assert_eq!(module.mode, EngineMode::Arp);
+    }
+
+    #[test]
+    fn reset_engine_state_dismisses_browser() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        module.on_button(button_ev(button::DATA, true, true));
+        assert!(module.browser.open);
+        module.reset_engine_state();
+        assert!(!module.browser.open);
+    }
+
+    #[test]
+    fn browser_cursor_wraps_across_all_ten_engines() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = browser_module();
+        module.on_button(button_ev(button::DATA, true, true));
+        module.on_encoder(EncoderEvent { surface: 0, delta: -1 });
+        assert_eq!(module.browser.selected(), EngineMode::Off);
+        module.on_encoder(EncoderEvent { surface: 0, delta: -1 });
+        assert_eq!(module.browser.selected(), EngineMode::Bombardino);
+        module.on_encoder(EncoderEvent { surface: 0, delta: 1 });
+        assert_eq!(module.browser.selected(), EngineMode::Off);
+        assert_eq!(engine_browser::MODES.len(), engine_browser::TOTAL_MODES_LEN);
+    }
+}
+
+#[cfg(test)]
+mod anim_accumulator_tests {
+    use super::{HOLD_ENABLED, PAD_MASK, PREVIEW_ENABLED, advance_anim_ms};
+
+    #[test]
+    fn anim_phase_starts_at_zero_after_false_to_true_edge() {
+        // With the old raw wall-clock value, a start at 123_456 ms would put
+        // every scene at `123_456 % period`, not at phase 0.
+        let (anim, last) = advance_anim_ms(0, None, 123_456, false);
+        assert_eq!((anim, last), (0, None));
+
+        let (anim, last) = advance_anim_ms(anim, last, 123_456, true);
+        assert_eq!(anim, 0, "a new run must start at phase 0, not now % period");
+        assert_eq!(last, Some(123_456));
+
+        // A partial delta must NOT crank the phase, and must keep the remainder.
+        let (anim, last) = advance_anim_ms(anim, last, 123_456 + 90, true);
+        assert_eq!(anim, 0, "sub-step deltas must not move the animation");
+        assert_eq!(last, Some(123_456));
+
+        // Once total elapsed time reaches 150 ms, phase advances and keeps the 90 ms remainder.
+        let (anim, last) = advance_anim_ms(anim, last, 123_456 + 240, true);
+        assert_eq!(anim, 150);
+        assert_eq!(last, Some(123_606));
+
+        // Clock moving backwards must not wrap the accumulator.
+        let (anim, last) = advance_anim_ms(anim, last, 100, true);
+        assert_eq!(anim, 150);
+        assert_eq!(last, Some(100));
+
+        // Stop resets so the next start is phase 0 again, even if the clock
+        // has travelled far while idle.
+        let (anim, last) = advance_anim_ms(anim, last, 5_000_000, false);
+        assert_eq!((anim, last), (0, None));
+        let (anim, last) = advance_anim_ms(anim, last, 5_000_000, true);
+        assert_eq!((anim, last), (0, Some(5_000_000)));
+    }
+    #[test]
+    fn sub_step_frames_accumulate_without_freezing_and_extra_30ms_repaint_stays_unchanged() {
+        let (anim, last) = advance_anim_ms(0, None, 1_000, true);
+        assert_eq!(anim, 0);
+        let (anim, last) = advance_anim_ms(anim, last, 1_150, true);
+        assert_eq!(anim, 150);
+        let (anim, last) = advance_anim_ms(anim, last, 1_310, true);
+        assert_eq!(anim, 300);
+        let (anim, last) = advance_anim_ms(anim, last, 1_450, true);
+        assert_eq!(anim, 450, "140 ms frame after 160 ms must accumulate to 450");
+        let (anim, last) = advance_anim_ms(anim, last, 1_480, true);
+        assert_eq!(anim, 450, "extra 30 ms repaint must not advance the phase");
+        assert_eq!(last, Some(1_450));
+        let mut anim33 = 0;
+        let mut last33 = None;
+        for i in 0..=10_u64 {
+            (anim33, last33) = advance_anim_ms(anim33, last33, 10_000 + i * 33, true);
+        }
+        assert_eq!(anim33, 300);
+    }
+
+    #[test]
+    fn variant_s_hold_without_pads_and_rapid_shift_taps_keep_phase_at_zero() {
+        let preview_hold_only = PREVIEW_ENABLED | HOLD_ENABLED;
+        let running = (preview_hold_only & PAD_MASK) != 0;
+        let mut anim = 0;
+        let mut last = None;
+        for step in 0..24_u64 {
+            (anim, last) = advance_anim_ms(anim, last, 50_000 + step * 50, running);
+            assert_eq!(anim, 0);
+        }
+        let preview_with_pad = PREVIEW_ENABLED | HOLD_ENABLED | 1;
+        assert!((preview_with_pad & PAD_MASK) != 0);
+    }
+
+
 }

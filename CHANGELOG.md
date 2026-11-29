@@ -1,6 +1,23 @@
 # Changelog
 
-## 0.0.7.4
+## 0.1.1.3 - latest / default (staging; release and tag planned)
+
+- New ninth engine, BOMBARDINO, added to `EngineMode`; selectable with SHIFT+DATA as `0/9...9/9`.
+- Approved CASE changes: CASE 1 panel layout (HOLD y=133, HOLD OFF y=147, SHIFT+DATA MENU y=163 with font 10); CASE 2 comet (wide head, four phases, HELP! only on an active pad); CASE 3 T-REX B3 (`TrexDanger` LOW/MED/HIGH/EXTREME, immediately audible, rotator cue withdrawn); CASE 4 B2 version label `v0.1.1.3`.
+- BOMBARDINO animation and audio: large jaw, 45-degree front view, four-phase propellers, 40 ms vortex, smoke, cords-free bombs, HOLD freezes animation; B2 `TAXI/CLIMB/CRUISE/AFTERBR`, B3 `GLIDE/BANK/LOOP/PULLUP`, offsets `0..7`.
+- Right-frame palette updated: `METAL_DARK 0xff465463`, orange frame/title `0xffffc04d`, `PULSE 0xff8bd044`, `SUB 0xff87ceeb`, `PROP_BLADE 0xff253040`, green `SKIN` frame, yellow `RATE 0xfff8ca69`, grey B1 background with orange text and frame.
+- Verification (KOM 397): `201 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
+- Artifact SHA-256: `arpeggigator-v0.1.1.3.zip` = `17e24806703a44ebf01475ade039b46fcc6bdc16f25d91a99555e54069b85bfb`; `arpeggigator-v0.1.1.3-lab.so` = `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064`. Both ZIP listings contain exactly six entries under `autorun/`.
+- Delivery: the ZIP is the ready-to-use SD-card package (unzip, copy `autorun/` to the card); the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.1.1.3` are **planned** and do not exist at staging time; no HTTP availability is claimed.
+
+## 0.0.7.12 - stable (staging; release and tag planned)
+
+- Verified build of the 0.0.7.x line, keeping the native-audio SD-card package and the firmware 1.3.0.12 guard.
+- Verification (KOM 397): `116 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
+- Artifact SHA-256: `arpeggigator-v0.0.7.12.zip` = `f43bd10631b4e926138eb3d19819fdaa83b1f97cdf480af027ee83e4b6a56e9f`; `arpeggigator-v0.0.7.12-lab.so` = `054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c`. Both ZIP listings contain exactly six entries under `autorun/`.
+- Delivery: the ZIP is the ready-to-use SD-card package (unzip, copy `autorun/` to the card); the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.0.7.12` are **planned** and do not exist at staging time; no HTTP availability is claimed.
+
+## 0.0.7.4 - legacy
 
 - Fix: restore native pad LEDs when leaving 16 Levels / Sample for MUTE. The previous code forced all 16 pads to black via `extinguish_pads()`; the mod now calls `lighting::restore_pad_rgbs()`, which re-sends the MPC's remembered native colours. Pads of active tracks no longer go dark in the MUTE view.
 - Added unit test `mutator_mute_sample_pad_lighting_restoration`; the full suite passes 88/88.
@@ -8,7 +25,7 @@
 
 ## 0.0.7.3
 
-- Fix: dashboard refresh and stale-frame cleanup after STOP (code 81) in 16 Levels — prevents the LCD from freezing on the last frame and removes leftover overlay artefacts.
+- Fix: dashboard refresh and stale-frame cleanup after STOP (code 81) in 16 Levels - prevents the LCD from freezing on the last frame and removes leftover overlay artefacts.
 - Verified on the DEV/QA emulators and confirmed stable on physical AKAI MPC Sample hardware (30-60 min test session).
 
 ## 0.0.7.2
@@ -20,7 +37,7 @@
 ## 0.0.7.1
 
 - Ported the verified 0.0.6.5 fix into the shipping line. `Playback::press()` now rejects presses while `EngineMode::Off` before latching the physical bit, and `clear()` resets `physical` on a mode jump through Off.
-- Eliminates the intermittent "first PAD 4 press after SHIFT+B1 into Mutator/Acordator with HOLD: animation runs, no notes" bug. QA A/B with identical method: baseline `0/20` trials produced notes, fixed build `19/19` valid trials produced notes (`steps_delta` 9–29).
+- Eliminates the intermittent "first PAD 4 press after SHIFT+B1 into Mutator/Acordator with HOLD: animation runs, no notes" bug. QA A/B with identical method: baseline `0/20` trials produced notes, fixed build `19/19` valid trials produced notes (`steps_delta` 9-29).
 - Two regression tests added; the suite is now 84/84 (was 82/82). Both new tests were confirmed to FAIL on the unfixed code and PASS with the fix.
 
 ## 0.0.7.0
@@ -32,7 +49,7 @@
 - Added a stop flag for the read-only BPM monitor and a best-effort teardown in `Drop` (stop worker, panic the note state, extinguish pads). Committed firmware hooks cannot be unmapped by the SDK and are gone after the MPC restarts.
 - Physical-safety contract: autorun copies the module to volatile `/run` and installs only `/run` systemd drop-ins with `ExecStopPost` pad cleanup. No change is made under `/etc`, `/data`, `/content` or `/factory`. The console returns to its pre-insertion state after a restart; pulling the card without a restart leaves the running mod loaded until power cycle.
 - `scripts/verify-v070.py` performs 20 explicit PASS/FAIL integrity and safety checks; its report is `docs/VP-0.0.7.0-VERIFY-OUTPUT.md`.
-- Full provenance table (source file → package entry → SHA-256) and line-by-line hardware-safety analysis are recorded in `docs/VP-0.0.7.0-*.md`.
+- Full provenance table (source file -> package entry -> SHA-256) and line-by-line hardware-safety analysis are recorded in `docs/VP-0.0.7.0-*.md`.
 
 ## 0.0.6.0 UI fixes (0.0.1)
 
@@ -126,3 +143,8 @@
 - Draw the compact gator over the native page only while ARP is enabled.
 - Load the firmware-guarded build from SD autorun at every boot while the card is inserted.
 - Keep generated note playback disabled; this version is a GUI prototype.
+
+## License note (staging annotation)
+
+- ArpeggiGator itself is licensed under **GPL-3.0**, expressed as `GPL-3.0-only`; the full text is in `LICENSE` and is unchanged by this staging.
+- The vendored upstream file `vendor/mpc-sample-sdk/LICENSE` is an **MIT** license belonging to the upstream SDK (Copyright (c) 2026 Jakub Kolcar). It is mentioned here for clarity and is **left unchanged**: this staging does not copy, edit or relicense that file.

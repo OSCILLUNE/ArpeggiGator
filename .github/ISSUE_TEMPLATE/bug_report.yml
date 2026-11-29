@@ -21,7 +21,7 @@ body:
     attributes:
       label: ArpeggiGator version
       description: Release or build you are running
-      placeholder: "0.0.7.4"
+      placeholder: "0.1.1.3"
     validations:
       required: true
   - type: dropdown
