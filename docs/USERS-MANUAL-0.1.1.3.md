@@ -4,7 +4,7 @@
 **UI baseline of the overlay:** tag `v0.0.6.0`, commit `b912eed1028c9b9c54a166b36433cd349e782be0`
 **Current source:** branch `feature/0.1.1.3`, files `src/lib.rs`, `src/engine_browser.rs`, `src/splash.rs`, `src/playback.rs`, `src/v8/`
 **DEV/card hash:** `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064`
-**Sources:** the 0.0.7.4 manual (kept as `USERS-MANUAL-0.0.7.4.md`, ARCHIVED), `docs/ROBOCZE-008/03-ZLECENIA/PIGULKA-0.1.1.3-20261129.md`, `STAGING/FAKTY-OD-0074.md`, KOMUNIKATY 340-392 and 404 (in particular KOM 325, 357, 358, 360, 362, 389, 391, 392, 404), and the source files listed above.
+**Sources:** the 0.0.7.4 manual (kept as `USERS-MANUAL-0.0.7.4.md`, ARCHIVED), `docs/ROBOCZE-008/03-ZLECENIA/PIGULKA-0.1.1.3-20261129.md`, `FAKTY-OD-0074.md`, KOMUNIKATY 340-392 and 404 (in particular KOM 325, 357, 358, 360, 362, 389, 391, 392, 404), and the source files listed above.
 **Purpose:** a user manual. AI test procedures remain in internal QA documentation only and are not part of this public version.
 **Scope note:** section 4 (Modes) was carried over from the 0.0.7.4 manual in ASCII and has now been updated with all nine modules and fresh DEV LCD-only captures; the older 1200x650 screenshots remain on disk as archived files only. All unusual glyphs in this manual were replaced by ASCII equivalents.
 
@@ -232,7 +232,7 @@ Note: the mechanics are unchanged (PROVEN from the source) - `wt-v0113/src/lib.r
 
 ## 6. Download
 
-Three versions are listed here: **0.1.1.3** (latest / default), **0.0.7.12** (stable) and **0.0.7.4** (legacy). Each version has exactly two artifacts: the SD-card ZIP (unzip and copy `autorun/` to the card) and a separate emulator / QA-DEV `.so`, which is not an SD-card package. Releases and tags `v0.1.1.3` and `v0.0.7.12` are **planned** and do not exist at staging time; no HTTP 200 or availability is claimed for them. The `v0.0.7.4` links are documented as published, but their HTTP status was not re-verified in this review. At the time of writing no public download URL is asserted for 0.1.1.3; verify any package before inserting the card.
+Three versions are listed here: **0.1.1.3** (latest / default), **0.0.7.12** (stable) and **0.0.7.4** (legacy). Each version has exactly two artifacts: the SD-card ZIP (unzip and copy `autorun/` to the card) and a separate emulator / QA-DEV `.so`, which is not an SD-card package. Releases and tags `v0.1.1.3` and `v0.0.7.12` are **not yet published**; no HTTP 200 or availability is claimed for them. The `v0.0.7.4` links are documented as published, but their HTTP status was not re-verified in this review. At the time of writing no public download URL is asserted for 0.1.1.3; verify any package before inserting the card.
 
 | Version | Role | Artifact | SHA-256 |
 |:--|:--|:--|:--|
