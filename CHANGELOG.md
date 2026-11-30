@@ -3,6 +3,7 @@
 ## 0.1.1.3 - latest / default
 
 - New ninth engine, BOMBARDINO, added to `EngineMode`; selectable with SHIFT+DATA as `0/9...9/9`.
+- Documentation: mode name `ARP` renamed to `ARPEGGIATOR`; historical changelog entries keep the original `ARP` wording.
 - Panel and visual updates: panel layout (HOLD y=133, HOLD OFF y=147, SHIFT+DATA MENU y=163 with font 10); comet (wide head, four phases, HELP! only on an active pad); T-REX B3 (`TrexDanger` LOW/MED/HIGH/EXTREME, immediately audible, rotator cue withdrawn); B2 version label `v0.1.1.3`.
 - BOMBARDINO animation and audio: large jaw, 45-degree front view, four-phase propellers, 40 ms vortex, smoke, cords-free bombs, HOLD freezes animation; B2 `TAXI/CLIMB/CRUISE/AFTERBR`, B3 `GLIDE/BANK/LOOP/PULLUP`, offsets `0..7`.
 - Right-frame palette updated: `METAL_DARK 0xff465463`, orange frame/title `0xffffc04d`, `PULSE 0xff8bd044`, `SUB 0xff87ceeb`, `PROP_BLADE 0xff253040`, green `SKIN` frame, yellow `RATE 0xfff8ca69`, grey B1 background with orange text and frame.
