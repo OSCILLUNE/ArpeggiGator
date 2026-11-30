@@ -235,7 +235,8 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 > **TESTED:** The 0.0.7.x line, including legacy **v0.0.7.4**, was developed and tested in the virtual MPC Sample emulator (QA/DEV) and confirmed on physical AKAI MPC Sample hardware, on **firmware 1.3.0.12** (guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f`). The 0.0.7.x package ships a `native-audio` build targeted at firmware 1.3.0.12 with hook-signature verification. Emulator audio (`MPC_MOD_FEATURES=emulator-audio`) was used only in experimental phases; the release build uses native audio and is firmware-guarded. Builds for **0.1.1.3** (latest) and **0.0.7.12** (stable) were verified by SHA-256 and unit-test results (201/201 and 116/116); no additional hardware or firmware claim is made here.
 >
 > **NOT TESTED:** **No other firmware version**, **no other MPC model**, and **no other operating system or environment** has been tested. Compatibility outside the tested emulator + firmware 1.3.0.12 combination is **unknown and unverified**.
->
+> **KNOWN ISSUE (emulator only):** In the virtual MPC Sample emulator, the LCD animation may appear to refresh only when a note or sample fires. Pressing and releasing SHIFT forces an immediate repaint.
+> >
 > **BEFORE YOU INSERT THE CARD:** make a complete backup of your **entire original SD card** and **all your projects** to a computer. Verify the backup, then install. If the card already has an `autorun/` folder, back it up and remove it first — do not merge.
 >
 > This is **BETA software**, unofficial and provided **“AS IS”**, entirely at your own risk.
