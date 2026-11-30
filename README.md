@@ -14,7 +14,7 @@
 
 **Legacy (published): [v0.0.7.4](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.4)** — native pad LED restoration on top of the STOP repaint fix. Its artifacts and hashes are unchanged.
 
-**[User manual](docs/index.html)**
+**[User manual](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
 
 ❤️ SPONSOR: <a href="https://github.com/sponsors/OSCILLUNE"><img src="assets/github-red.svg" alt="GITHUB" width="62" height="16"></a> / <a href="https://ko-fi.com/arpeggigator"><img src="assets/kofi-red.svg" alt="KOFI" width="39" height="16"></a> ☕
 
@@ -240,7 +240,7 @@ ArpeggiGator is licensed **GPL-3.0** (`GPL-3.0-only`); see [LICENSE](LICENSE). T
 
 ## Development notes
 
-Interested in the implementation? See the [changelog](CHANGELOG.md) and the [user manual](docs/index.html).
+Interested in the implementation? See the [changelog](CHANGELOG.md) and the [user manual](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md).
 
 ## Contact
 
