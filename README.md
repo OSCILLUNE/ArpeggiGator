@@ -8,9 +8,9 @@
 
 `ARP` · `MELODY` · `MUTATOR` · `ACCORDATOR` · `ORBITATOR` · `AUTOKRATOR` · `ROTATOR` · `T-REX` · `BOMBARDINO`
 
-**Latest / default: [0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3)** — BOMBARDINO engine and approved changes; 201/201 unit tests passed in both feature modes.
+**Latest / default: [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3)** — BOMBARDINO engine and approved changes; 201/201 unit tests passed in both feature modes.
 
-**Stable: [0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12)** — verified 0.0.7.x build; 116/116 unit tests passed in both feature modes.
+**Stable: [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12)** — verified 0.0.7.x build; 116/116 unit tests passed in both feature modes.
 
 **Legacy (published): [v0.0.7.4](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.4)** — native pad LED restoration on top of the STOP repaint fix. Its artifacts and hashes are unchanged.
 
