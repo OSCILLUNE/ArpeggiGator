@@ -131,7 +131,7 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 
 | Mode | What it does | B2 | B3 |
 |:--|:--|:--|:--|
-| **Menu** | SHIFT + DATA opens the ENGINE LIBRARY menu; browse the nine modules with DATA, select with DATA or cancel with B3. The engine and audio stay unchanged while browsing. | Browse: `0/9 … 9/9` | Cancel: B3 |
+| **MENU** | SHIFT + DATA opens the ENGINE LIBRARY menu; browse the nine modules with DATA, select with DATA or cancel with B3. The engine and audio stay unchanged while browsing. | Browse: `0/9 … 9/9` | Cancel: B3 |
 | **ARP** | Accumulates held pads and plays them back in the selected pattern. HOLD toggles individual pad bits (XOR). | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` |
 | **MELODY** | Plays ready-made melodic phrases from a single root pad; a new pad takes over the voice. | Phrase length: `2BAR` → `4BAR` → `8BAR` → `16BAR` | Preset phrase: `MEL1` … `MEL9` |
 | **MUTATOR** | Evolves the buffer every phrase pass; Freeze keeps the next loops identical. | Mutation intensity: SUBTLE → WILD → CHAOS | Freeze: `FRZ OFF` ⇄ `FRZ ON` |
