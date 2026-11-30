@@ -6,7 +6,7 @@
 
 **Nine musical engines for the AKAI MPC Sample — all hidden inside 16 Levels.**
 
-`ARP` · `MELODY` · `MUTATOR` · `ACCORDATOR` · `ORBITATOR` · `AUTOKRATOR` · `ROTATOR` · `T-REX` · `BOMBARDINO`
+`ARPEGGIATOR` · `MELODY` · `MUTATOR` · `ACCORDATOR` · `ORBITATOR` · `AUTOKRATOR` · `ROTATOR` · `T-REX` · `BOMBARDINO`
 
 **Latest / default: [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3)** — BOMBARDINO engine and approved changes; 201/201 unit tests passed in both feature modes.
 
@@ -102,7 +102,7 @@ All shortcuts work **only in 16 Levels** (exceptions: STOP and PLAY).
 
 | Button | Without SHIFT | With SHIFT |
 |:--|:--|:--|
-| **B1** (SCREEN 1) | — | **Change mode**: Off → ARP → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off |
+| **B1** (SCREEN 1) | — | **Change mode**: Off → ARPEGGIATOR → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off |
 | **B2** (SCREEN 2) | — | **Parameter 1** — depends on the mode; in **Off** the B2 cell shows `v0.1.1.3` |
 | **B3** (SCREEN 3) | — | **Parameter 2** — depends on the mode; **CANCEL** when the ENGINE LIBRARY is open (closes the menu, no engine change) |
 | **DATA** (knob) | turn = **RATE**, press = **HOLD on/off** | press = **open the ENGINE LIBRARY**, turn = **browse**, press = **select** |
@@ -117,7 +117,7 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 
 | Mode | B2 — parameter 1 | B3 — parameter 2 |
 |:--|:--|:--|
-| **ARP** | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` |
+| **ARPEGGIATOR** | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` |
 | **MELODY** | Phrase length: `2BAR` → `4BAR` → `8BAR` → `16BAR` | Preset phrase: `MEL1` … `MEL9` |
 | **MUTATOR** | Mutation intensity: SUBTLE → WILD → CHAOS | Freeze: `FRZ OFF` ⇄ `FRZ ON` |
 | **ACCORDATOR** | Chord mood: WARM → SAD → SPACE → CINEMA | Style: STRUM → PULSE → WAVE |
@@ -132,7 +132,7 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 | Mode | What it does | B2 | B3 |
 |:--|:--|:--|:--|
 | **MENU** | SHIFT + DATA opens the ENGINE LIBRARY menu; browse the nine modules with DATA, select with DATA or cancel with B3. The engine and audio stay unchanged while browsing. | Browse: `0/9 … 9/9` | Cancel: B3 |
-| **ARP** | Accumulates held pads and plays them back in the selected pattern. HOLD toggles individual pad bits (XOR). | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` |
+| **ARPEGGIATOR** | Accumulates held pads and plays them back in the selected pattern. HOLD toggles individual pad bits (XOR). | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` |
 | **MELODY** | Plays ready-made melodic phrases from a single root pad; a new pad takes over the voice. | Phrase length: `2BAR` → `4BAR` → `8BAR` → `16BAR` | Preset phrase: `MEL1` … `MEL9` |
 | **MUTATOR** | Evolves the buffer every phrase pass; Freeze keeps the next loops identical. | Mutation intensity: SUBTLE → WILD → CHAOS | Freeze: `FRZ OFF` ⇄ `FRZ ON` |
 | **ACCORDATOR** | Turns one pad into flowing chord voicings; mood sets the intervals, style sets the articulation. | Chord mood: WARM → SAD → SPACE → CINEMA | Style: STRUM → PULSE → WAVE |
@@ -154,11 +154,11 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 <table align="center">
 <tr>
 <td align="center" width="50%"><strong>MENU</strong></td>
-<td align="center" width="50%"><strong>ARP</strong></td>
+<td align="center" width="50%"><strong>ARPEGGIATOR</strong></td>
 </tr>
 <tr>
 <td align="center" width="50%"><img src="docs/screens/full_menu_0113_shift.png" width="100%" alt="MENU screen"></td>
-<td align="center" width="50%"><img src="docs/screens/full_arp_0113_shift.png" width="100%" alt="ARP screen"></td>
+<td align="center" width="50%"><img src="docs/screens/full_arp_0113_shift.png" width="100%" alt="ARPEGGIATOR screen"></td>
 </tr>
 <tr>
 <td align="center" width="50%"><strong>MELODY</strong></td>
@@ -199,7 +199,7 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 
 1. **Enable the mod:** go to **Sample**, open **16 LEVELS** and hold **SHIFT** — the softkey captions and the overlay appear. In **Off** the B2 cell shows `v0.1.1.3` and the right panel shows `SHIFT + DATA: MENU`. Use **SHIFT + B1** to pick a mode and **SHIFT + B2/B3** for its parameters.
 2. **Choose a module with the ENGINE LIBRARY:** in 16 Levels hold **SHIFT** and press **DATA** — the menu opens on the current module (cursor `0/9…9/9`). Turn **DATA** to browse; the engine and audio stay unchanged. Press **DATA** to select and close, or press **B3** to cancel — B3 closes the menu without changing the engine or parameter. Leaving 16 Levels or a double STOP also dismisses the menu.
-3. **HOLD and notes:** press **DATA** to toggle HOLD. In melodic/generative modes a tapped pad becomes a latch (green) and a new pad takes over the voice. In ARP, HOLD XORs pad bits. Press DATA again to clear the latches and turn HOLD off.
+3. **HOLD and notes:** press **DATA** to toggle HOLD. In melodic/generative modes a tapped pad becomes a latch (green) and a new pad takes over the voice. In ARPEGGIATOR, HOLD XORs pad bits. Press DATA again to clear the latches and turn HOLD off.
 4. **Freeze (MUTATOR):** hold SHIFT and tap **B3** to toggle `FRZ ON/OFF`; subsequent loops play identically.
 5. **Swap samples while playing:** set MELODY + HOLD with the sequence running, go back to the **Sample** tab — the music does **not** stop — tap pads to change one sample for the whole sequence, then return to 16 Levels. A voice already sounding is not retuned; the change applies to subsequent notes.
 6. **STOP:** a double press within about 650 ms clears engines, HOLD, the active sample and the LEDs, and dismisses the ENGINE LIBRARY.
