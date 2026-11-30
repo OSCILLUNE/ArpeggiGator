@@ -149,18 +149,52 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 
 ### Screens
 
-| **Menu** | **ARP** |
-|:--|:--|
-| <img src="docs/screens/full_menu_0113_shift.png" width="100%" alt="Menu screen"> | <img src="docs/screens/full_arp_0113_shift.png" width="100%" alt="ARP screen"> |
-| **MELODY** | **MUTATOR** |
-| <img src="docs/screens/full_melody_0113_shift.png" width="100%" alt="MELODY screen"> | <img src="docs/screens/full_mutator_0113_shift.png" width="100%" alt="MUTATOR screen"> |
-| **ACCORDATOR** | **ORBITATOR** |
-| <img src="docs/screens/full_accordator_0113_shift.png" width="100%" alt="ACCORDATOR screen"> | <img src="docs/screens/full_orbitator_0113_shift.png" width="100%" alt="ORBITATOR screen"> |
-| **AUTOKRATOR** | **ROTATOR** |
-| <img src="docs/screens/full_autokrator_0113_shift.png" width="100%" alt="AUTOKRATOR screen"> | <img src="docs/screens/full_rotator_0113_shift.png" width="100%" alt="ROTATOR screen"> |
-| **T-REX** | **BOMBARDINO** |
-| <img src="docs/screens/full_trex_0113_shift.png" width="100%" alt="T-REX screen"> | <img src="docs/screens/full_bombardino_0113_shift.png" width="100%" alt="BOMBARDINO screen"> |
+<div align="center">
 
+<table align="center">
+<tr>
+<td align="center" width="50%"><strong>MENU</strong></td>
+<td align="center" width="50%"><strong>ARP</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/full_menu_0113_shift.png" width="100%" alt="MENU screen"></td>
+<td align="center" width="50%"><img src="docs/screens/full_arp_0113_shift.png" width="100%" alt="ARP screen"></td>
+</tr>
+<tr>
+<td align="center" width="50%"><strong>MELODY</strong></td>
+<td align="center" width="50%"><strong>MUTATOR</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/full_melody_0113_shift.png" width="100%" alt="MELODY screen"></td>
+<td align="center" width="50%"><img src="docs/screens/full_mutator_0113_shift.png" width="100%" alt="MUTATOR screen"></td>
+</tr>
+<tr>
+<td align="center" width="50%"><strong>ACCORDATOR</strong></td>
+<td align="center" width="50%"><strong>ORBITATOR</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/full_accordator_0113_shift.png" width="100%" alt="ACCORDATOR screen"></td>
+<td align="center" width="50%"><img src="docs/screens/full_orbitator_0113_shift.png" width="100%" alt="ORBITATOR screen"></td>
+</tr>
+<tr>
+<td align="center" width="50%"><strong>AUTOKRATOR</strong></td>
+<td align="center" width="50%"><strong>ROTATOR</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/full_autokrator_0113_shift.png" width="100%" alt="AUTOKRATOR screen"></td>
+<td align="center" width="50%"><img src="docs/screens/full_rotator_0113_shift.png" width="100%" alt="ROTATOR screen"></td>
+</tr>
+<tr>
+<td align="center" width="50%"><strong>T-REX</strong></td>
+<td align="center" width="50%"><strong>BOMBARDINO</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/full_trex_0113_shift.png" width="100%" alt="T-REX screen"></td>
+<td align="center" width="50%"><img src="docs/screens/full_bombardino_0113_shift.png" width="100%" alt="BOMBARDINO screen"></td>
+</tr>
+</table>
+
+</div>
 ## Procedures
 
 1. **Enable the mod:** go to **Sample**, open **16 LEVELS** and hold **SHIFT** — the softkey captions and the overlay appear. In **Off** the B2 cell shows `v0.1.1.3` and the right panel shows `SHIFT + DATA: MENU`. Use **SHIFT + B1** to pick a mode and **SHIFT + B2/B3** for its parameters.
