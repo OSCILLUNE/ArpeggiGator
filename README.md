@@ -129,33 +129,22 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 
 ## Modes
 
-| Mode | What it does | B2 | B3 |
-|:--|:--|:--|:--|
-| **ARP** | Accumulates held pads and plays them back in the selected pattern. HOLD toggles individual pad bits (XOR). | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` |
-| **MELODY** | Plays ready-made melodic phrases from a single root pad; a new pad takes over the voice. | Phrase length: `2BAR` → `4BAR` → `8BAR` → `16BAR` | Preset phrase: `MEL1` … `MEL9` |
-| **MUTATOR** | Evolves the buffer every phrase pass; Freeze keeps the next loops identical. | Mutation intensity: SUBTLE → WILD → CHAOS | Freeze: `FRZ OFF` ⇄ `FRZ ON` |
-| **ACCORDATOR** | Turns one pad into flowing chord voicings; mood sets the intervals, style sets the articulation. | Chord mood: WARM → SAD → SPACE → CINEMA | Style: STRUM → PULSE → WAVE |
-| **ORBITATOR** | Generative notes drifting across a scale; dynamics set the wandering radius. | Atmosphere: AMBIENT → SPACE → DARK → RHYTHM | Dynamics: CALM → FLOW → WILD |
-| **AUTOKRATOR** | Layers two Euclidean voices with rotation and swing for patterned polyrhythm. | Euclidean pattern: `E(5/3)` → `E(7/5)` → `E(3/2)` → `E(9/4)` | Feel: `STRAIGHT` → `ROT 1` → `ROT 2` → `SWING` |
-| **ROTATOR** | Runs phase, stutter, repeat or orbit grooves with depth-controlled pitch bounce. | Orbit: `PHASE` → `STUTTER` → `REPEAT` → `ORBIT` | Depth: `SHALLOW` → `MEDIUM` → `DEEP` → `CHAOS` |
-| **T-REX** | Accelerating stomp/chomp sequencer whose danger level adds pitch offsets and panic ratchets. | Chase: `STALK` → `HUNT` → `CHASE` → `FRENZY` | Danger: `LOW` → `MED` → `HIGH` → `EXTREME` (audible immediately) |
-| **BOMBARDINO** | One-sample 16-step groove with density masks and four fixed pitch phrases. | Density: `TAXI` → `CLIMB` → `CRUISE` → `AFTERBR` | Melody: `GLIDE` → `BANK` → `LOOP` → `PULLUP` |
+| Mode | What it does | B2 | B3 | Screen |
+|:--|:--|:--|:--|:--|
+| **Menu** | SHIFT + DATA opens the ENGINE LIBRARY menu; browse the nine modules with DATA, select with DATA or cancel with B3. The engine and audio stay unchanged while browsing. | Browse: `0/9 … 9/9` | Cancel: B3 | <img src="docs/screens/full_menu_0113_shift.png" width="320" alt="SHIFT + DATA MENU showing the ENGINE LIBRARY"> |
+| **ARP** | Accumulates held pads and plays them back in the selected pattern. HOLD toggles individual pad bits (XOR). | Pattern: UP, DOWN, UP/DOWN, DOWN/UP, CONVERGE, DIVERGE, RANDOM, PLAYED | Additional octaves: `+0` → `+1` → `+2` → `+3` | <img src="docs/screens/full_arp_0113_shift.png" width="320" alt="ARP mode showing the gator animation and the captions frame"> |
+| **MELODY** | Plays ready-made melodic phrases from a single root pad; a new pad takes over the voice. | Phrase length: `2BAR` → `4BAR` → `8BAR` → `16BAR` | Preset phrase: `MEL1` … `MEL9` | <img src="docs/screens/full_melody_0113_shift.png" width="320" alt="MELODY mode showing the gator animation and the captions frame"> |
+| **MUTATOR** | Evolves the buffer every phrase pass; Freeze keeps the next loops identical. | Mutation intensity: SUBTLE → WILD → CHAOS | Freeze: `FRZ OFF` ⇄ `FRZ ON` | <img src="docs/screens/full_mutator_0113_shift.png" width="320" alt="MUTATOR mode showing the gator animation and the captions frame"> |
+| **ACCORDATOR** | Turns one pad into flowing chord voicings; mood sets the intervals, style sets the articulation. | Chord mood: WARM → SAD → SPACE → CINEMA | Style: STRUM → PULSE → WAVE | <img src="docs/screens/full_accordator_0113_shift.png" width="320" alt="ACCORDATOR mode showing the gator animation and the captions frame"> |
+| **ORBITATOR** | Generative notes drifting across a scale; dynamics set the wandering radius. | Atmosphere: AMBIENT → SPACE → DARK → RHYTHM | Dynamics: CALM → FLOW → WILD | <img src="docs/screens/full_orbitator_0113_shift.png" width="320" alt="ORBITATOR mode showing the gator animation and the captions frame"> |
+| **AUTOKRATOR** | Layers two Euclidean voices with rotation and swing for patterned polyrhythm. | Euclidean pattern: `E(5/3)` → `E(7/5)` → `E(3/2)` → `E(9/4)` | Feel: `STRAIGHT` → `ROT 1` → `ROT 2` → `SWING` | <img src="docs/screens/full_autokrator_0113_shift.png" width="320" alt="AUTOKRATOR mode showing the gator animation and the captions frame"> |
+| **ROTATOR** | Runs phase, stutter, repeat or orbit grooves with depth-controlled pitch bounce. | Orbit: `PHASE` → `STUTTER` → `REPEAT` → `ORBIT` | Depth: `SHALLOW` → `MEDIUM` → `DEEP` → `CHAOS` | <img src="docs/screens/full_rotator_0113_shift.png" width="320" alt="ROTATOR mode showing the gator animation and the captions frame"> |
+| **T-REX** | Accelerating stomp/chomp sequencer whose danger level adds pitch offsets and panic ratchets. | Chase: `STALK` → `HUNT` → `CHASE` → `FRENZY` | Danger: `LOW` → `MED` → `HIGH` → `EXTREME` (audible immediately) | <img src="docs/screens/full_trex_0113_shift.png" width="320" alt="T-REX mode showing the gator animation and the captions frame"> |
+| **BOMBARDINO** | One-sample 16-step groove with density masks and four fixed pitch phrases. | Density: `TAXI` → `CLIMB` → `CRUISE` → `AFTERBR` | Melody: `GLIDE` → `BANK` → `LOOP` → `PULLUP` | <img src="docs/screens/full_bombardino_0113_shift.png" width="320" alt="BOMBARDINO mode showing the gator animation and the captions frame"> |
 
 **Tip:** start with **ORBITATOR → AMBIENT → CALM** for evolving soundscapes, or **ACCORDATOR → WARM → WAVE** for lush harmonic movement.
 
-| Module | Screen |
-|:--|:--|
-| **ARP** | <img src="docs/screens/full_arp_0113_shift.png" width="320" alt="ARP mode showing the gator animation and the captions frame"> |
-| **MELODY** | <img src="docs/screens/full_melody_0113_shift.png" width="320" alt="MELODY mode showing the gator animation and the captions frame"> |
-| **MUTATOR** | <img src="docs/screens/full_mutator_0113_shift.png" width="320" alt="MUTATOR mode showing the gator animation and the captions frame"> |
-| **ACCORDATOR** | <img src="docs/screens/full_accordator_0113_shift.png" width="320" alt="ACCORDATOR mode showing the gator animation and the captions frame"> |
-| **ORBITATOR** | <img src="docs/screens/full_orbitator_0113_shift.png" width="320" alt="ORBITATOR mode showing the gator animation and the captions frame"> |
-| **AUTOKRATOR** | <img src="docs/screens/full_autokrator_0113_shift.png" width="320" alt="AUTOKRATOR mode showing the gator animation and the captions frame"> |
-| **ROTATOR** | <img src="docs/screens/full_rotator_0113_shift.png" width="320" alt="ROTATOR mode showing the gator animation and the captions frame"> |
-| **T-REX** | <img src="docs/screens/full_trex_0113_shift.png" width="320" alt="T-REX mode showing the gator animation and the captions frame"> |
-| **BOMBARDINO** | <img src="docs/screens/full_bombardino_0113_shift.png" width="320" alt="BOMBARDINO mode showing the gator animation and the captions frame"> |
-
-Screenshots: DEV, build `0.1.1.3`, DEV capture 29 Nov 2026. The screenshots show the original interface layout; 0.0.7.2 changes only the chord-mode label to `ACCORDATOR` / `MODE: ACCORD`.
+Screenshots in the Screen column: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DATA MENU capture (30 Nov 2026). The screenshots show the original interface layout; 0.0.7.2 changes only the chord-mode label to `ACCORDATOR` / `MODE: ACCORD`.
 
 ## Procedures
 
