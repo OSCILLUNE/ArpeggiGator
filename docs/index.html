@@ -41,7 +41,7 @@ MPC Sample (firmware)
 <h2>2. Shortcuts (16 Levels only)</h2>
 <table>
 <tr><th>Button</th><th>Without SHIFT</th><th>With SHIFT</th></tr>
-<tr><td>B1 / SCREEN 1</td><td>—</td><td>Change mode: Off → ARP → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off</td></tr>
+<tr><td>B1 / SCREEN 1</td><td>—</td><td>Change mode: Off → ARPEGGIATOR → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off</td></tr>
 <tr><td>B2 / SCREEN 2</td><td>—</td><td>Parameter 1 (depends on the mode)</td></tr>
 <tr><td>B3 / SCREEN 3</td><td>—</td><td>Parameter 2 (depends on the mode); CANCEL while the ENGINE LIBRARY menu is open</td></tr>
 <tr><td>DATA / SHIFT+DATA</td><td>turn = RATE (1/16), press = HOLD (ON/OFF)</td><td>Open the ENGINE LIBRARY menu: turn DATA (the gauge) to browse the 10 positions (Off + 9 engines) with cursor 0/9…9/9; press DATA to select (audition-safe, no engine change while browsing); B3 cancels. Title on the left stage is ENGINE LIBRARY; the right panel reads TURN DATA: RATE, 1/16, PUSH DATA: HOLD, HOLD: OFF, SHIFT + DATA: MENU. With SHIFT held the default B2 caption shows v0.1.1.3.</td></tr>
@@ -55,7 +55,7 @@ MPC Sample (firmware)
 <h2>3. B2 / B3 parameters</h2>
 <table>
 <tr><th>Mode</th><th>B2</th><th>B3</th></tr>
-<tr><td>ARP</td><td>UP → DOWN → UP/DOWN → DOWN/UP → CONVERGE → DIVERGE → RANDOM → PLAYED</td><td>+0 → +1 → +2 → +3 octaves</td></tr>
+<tr><td>ARPEGGIATOR</td><td>UP → DOWN → UP/DOWN → DOWN/UP → CONVERGE → DIVERGE → RANDOM → PLAYED</td><td>+0 → +1 → +2 → +3 octaves</td></tr>
 <tr><td>MELODY</td><td>2BAR → 4BAR → 8BAR → 16BAR</td><td>MEL1 … MEL9</td></tr>
 <tr><td>MUTATOR</td><td>SUBTLE → WILD → CHAOS</td><td>FRZ OFF ⇄ FRZ ON</td></tr>
 <tr><td>ACCORDATOR</td><td>WARM → SAD → SPACE → CINEMA</td><td>STRUM → PULSE → WAVE</td></tr>
@@ -69,9 +69,9 @@ MPC Sample (firmware)
 <h2>4. Modes — LCD captures (160x136)</h2>
 <p>All nine images below are fresh <strong>DEV captures</strong> of build 0.1.1.3: LCD-only crops, 160x136 pixels each, taken from the DEV panel as 320x240 full frames. Every crop has a matching 320x240 full frame <code>full_&lt;slug&gt;_0113.png</code>. The older 1200x650 screenshots and the earlier LCD crops stay on disk as archived files and are not used as current LCD views.</p>
 
-<h3>4.1 ARP — Arpeggiates held pads in the selected pattern and octave spread, ignoring empty hands.</h3>
-<p><code>MODE: ARP</code>, pattern and <code>+N</code>. The arpeggiator replays the pads held in its buffer in the order selected by B2: UP → DOWN → UP/DOWN → DOWN/UP → CONVERGE → DIVERGE → RANDOM → PLAYED. B3 adds +0 → +1 → +2 → +3 copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer; the green gator animates over the pad-pattern background.</p>
-<figure><img src="screens/lcd_arp_0113.png" alt="ARP LCD 160x136, DEV capture 0.1.1.3"><figcaption>ARP — LCD 160x136 cropped from full_arp_0113.png (320x240, DEV, mode=1)</figcaption></figure>
+<h3>4.1 ARPEGGIATOR — Arpeggiates held pads in the selected pattern and octave spread, ignoring empty hands.</h3>
+<p><code>MODE: ARPEGGIATOR</code>, pattern and <code>+N</code>. The arpeggiator replays the pads held in its buffer in the order selected by B2: UP → DOWN → UP/DOWN → DOWN/UP → CONVERGE → DIVERGE → RANDOM → PLAYED. B3 adds +0 → +1 → +2 → +3 copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer; the green gator animates over the pad-pattern background.</p>
+<figure><img src="screens/lcd_arp_0113.png" alt="ARPEGGIATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>ARPEGGIATOR — LCD 160x136 cropped from full_arp_0113.png (320x240, DEV, mode=1)</figcaption></figure>
 
 <h3>4.2 MELODY — Plays a fixed phrase from one root pad with bar-length/variant step offsets and rests.</h3>
 <p><code>MODE: MELODY</code>. A single pad becomes a ready-made melodic phrase of 32, 64, 128 or 256 steps (2BAR/4BAR/8BAR/16BAR), with one of nine presets MEL1…MEL9 selecting the phrase. The voice is monophonic: a newly tapped pad steals the voice and re-pitches the phrase; the pink club stage is the backdrop of this module.</p>

@@ -50,7 +50,7 @@ All of the following work **only in 16 Levels** (exceptions: STOP and PLAY).
 
 | Button | Without SHIFT | With SHIFT |
 |---|---|---|
-| **B1** (SCREEN 1) | - | **Change mode**: Off -> ARP -> MELODY -> MUTATOR -> ACCORDATOR -> ORBITATOR -> AUTOKRATOR -> ROTATOR -> T-REX -> BOMBARDINO -> Off |
+| **B1** (SCREEN 1) | - | **Change mode**: Off -> ARPEGGIATOR -> MELODY -> MUTATOR -> ACCORDATOR -> ORBITATOR -> AUTOKRATOR -> ROTATOR -> T-REX -> BOMBARDINO -> Off |
 | **B2** (SCREEN 2) | - | **Parameter 1** - depends on the mode (see the table below). In **Off** the B2 cell shows the version `v0.1.1.3` |
 | **B3** (SCREEN 3) | - | **Parameter 2** - depends on the mode; **CANCEL** while the ENGINE LIBRARY menu is open (see 2.1) |
 | **DATA** (knob) | turn = **RATE**, press = **HOLD on/off** | press = **open the ENGINE LIBRARY**, turn = **browse**, press = **select** |
@@ -95,7 +95,7 @@ The menu covers only the left animation stage; the right information panel, incl
 
 | Mode | B2 - parameter 1 | B3 - parameter 2 |
 |---|---|---|
-| **ARP** | Pattern: `UP -> DOWN -> UP/DOWN -> DOWN/UP -> CONVERGE -> DIVERGE -> RANDOM -> PLAYED` | Additional octaves: `+0 -> +1 -> +2 -> +3` (copies of the lowest pad) |
+| **ARPEGGIATOR** | Pattern: `UP -> DOWN -> UP/DOWN -> DOWN/UP -> CONVERGE -> DIVERGE -> RANDOM -> PLAYED` | Additional octaves: `+0 -> +1 -> +2 -> +3` (copies of the lowest pad) |
 | **MELODY** | Phrase length: `2BAR -> 4BAR -> 8BAR -> 16BAR` (32/64/128/256 steps) | Preset phrase: `MEL1 ... MEL9` |
 | **MUTATOR** | Mutation intensity: `SUBTLE -> WILD -> CHAOS` | **Freeze**: `FRZ OFF <-> FRZ ON` |
 | **ACCORDATOR** | Chord mood: `WARM -> SAD -> SPACE -> CINEMA` | Style: `STRUM -> PULSE -> WAVE` |
@@ -116,11 +116,11 @@ BOMBARDINO plays fixed MELODY 2 phrases with no mutation. With HOLD it freezes t
 
 All nine images in this section are fresh **DEV captures** of build `0.1.1.3` (the capture log): LCD-only crops, 160x136 pixels each, taken from the DEV panel as 320x240 full frames and cut with `sips -c 136 160 --cropOffset 50 16 FULL.png --out CAPTURE.png` (LCD area x=16, y=50, w=160, h=136, per `src/splash.rs:634,420`). The heartbeat confirmed `mode=1` ... `mode=9` for modules 1..9. Every crop has a matching 320x240 full frame `screens/full_<slug>_0113.png`; commands, hashes, dimensions and the request log are in the capture log. The older 10 screenshots (1200x650) and the earlier LCD crops stay on disk as archived files and are NOT used as current LCD views here.
 
-### 4.1 ARP - Arpeggiates held pads in the selected pattern and octave spread, ignoring empty hands.
+### 4.1 ARPEGGIATOR - Arpeggiates held pads in the selected pattern and octave spread, ignoring empty hands.
 
-Source: the source (ARP module). `MODE: ARP`, pattern and `+N`. The arpeggiator replays the pads held in its buffer in the order selected by B2: `UP -> DOWN -> UP/DOWN -> DOWN/UP -> CONVERGE -> DIVERGE -> RANDOM -> PLAYED`. B3 adds `+0 -> +1 -> +2 -> +3` copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer. The green gator animates over the pad-pattern background.
+Source: the source (ARPEGGIATOR module). `MODE: ARPEGGIATOR`, pattern and `+N`. The arpeggiator replays the pads held in its buffer in the order selected by B2: `UP -> DOWN -> UP/DOWN -> DOWN/UP -> CONVERGE -> DIVERGE -> RANDOM -> PLAYED`. B3 adds `+0 -> +1 -> +2 -> +3` copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer. The green gator animates over the pad-pattern background.
 
-![ARP LCD 0.1.1.3, DEV capture](screens/lcd_arp_0113.png)
+![ARPEGGIATOR LCD 0.1.1.3, DEV capture](screens/lcd_arp_0113.png)
 
 LCD capture: 160x136, cropped from `screens/full_arp_0113.png` (320x240, DEV, mode=1; proof in the capture log).
 
@@ -208,7 +208,7 @@ LCD capture: 160x136, cropped from `screens/full_bombardino_0113.png` (320x240, 
 ### 5.3 HOLD and notes
 - Press **DATA** (HOLD: ON).
 - In melodic/generative modes, tap a pad - it becomes a latch (green). A new pad takes over the voice.
-- In ARP, HOLD XORs the bits: tapping the same pad turns it off.
+- In ARPEGGIATOR, HOLD XORs the bits: tapping the same pad turns it off.
 - Pressing DATA again clears the latches and turns HOLD off.
 
 ### 5.4 Freeze (MUTATOR only)
