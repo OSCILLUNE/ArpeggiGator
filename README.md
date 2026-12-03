@@ -26,9 +26,9 @@
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=XHQnDvsmy7w"><img src="https://i.ytimg.com/vi/XHQnDvsmy7w/hqdefault.jpg" alt="ArpeggiGator v0.1.1.3 Akai MPC Sample Firmware MOD UPDATE! - Four New Engines!" width="180"><br><sub>ArpeggiGator v0.1.1.3 Akai MPC Sample Firmware MOD UPD</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=arYTVkpShs4"><img src="https://i.ytimg.com/vi/arYTVkpShs4/hqdefault.jpg" alt="Firmware MOD UPDATE! - Akai MPC Sample - ArpeggiGator v0.1.1.3 - Four New Engines!" width="180"><br><sub>Firmware MOD UPDATE! - Akai MPC Sample - ArpeggiGator </sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=mTeVYvCqEWQ"><img src="https://i.ytimg.com/vi/mTeVYvCqEWQ/hqdefault.jpg" alt="This Mod Makes AKAI MPC Sample Play Music for You — ArpeggiGator Explained #mpc #Arpeggiator #akai" width="180"><br><sub>This Mod Makes AKAI MPC Sample Play Music for You — Ar</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=QfljdW24p6g"><img src="https://i.ytimg.com/vi/QfljdW24p6g/hqdefault.jpg" alt="NEW! ArpeggiGator — MOD for AKAI MPC Sample 🧩" width="180"><br><sub>NEW! ArpeggiGator — MOD for AKAI MPC Sample 🧩</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 </div>
