@@ -28,9 +28,9 @@
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=AzDIfSVc5CU"><img src="https://i.ytimg.com/vi/AzDIfSVc5CU/hqdefault.jpg" alt="MPC Sample FIRMWARE 1.4 &amp; 1.3: ONE Mod, NINE Engines! - NEW ApreggiGator 0.1.2.1 for AKAI MPC SAMPLE" width="180"><br><sub>MPC Sample FIRMWARE 1.4 &amp; 1.3: ONE Mod, NINE Engines! </sub></a></td>
+<td align="center"><a href="https://www.youtube.com/watch?v=-Br9-3fAZzo"><img src="https://i.ytimg.com/vi/-Br9-3fAZzo/hqdefault.jpg" alt="AKAI MPC Sample Firmware 1.4 + 1.3: NEW ArpeggiGator Mod Update! Now Works on BOTH Firmwares!" width="180"><br><sub>AKAI MPC Sample Firmware 1.4 + 1.3: NEW ArpeggiGator M</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=XHQnDvsmy7w"><img src="https://i.ytimg.com/vi/XHQnDvsmy7w/hqdefault.jpg" alt="ArpeggiGator v0.1.1.3 Akai MPC Sample Firmware MOD UPDATE! - Four New Engines!" width="180"><br><sub>ArpeggiGator v0.1.1.3 Akai MPC Sample Firmware MOD UPD</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=arYTVkpShs4"><img src="https://i.ytimg.com/vi/arYTVkpShs4/hqdefault.jpg" alt="Firmware MOD UPDATE! - Akai MPC Sample - ArpeggiGator v0.1.1.3 - Four New Engines!" width="180"><br><sub>Firmware MOD UPDATE! - Akai MPC Sample - ArpeggiGator </sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=mTeVYvCqEWQ"><img src="https://i.ytimg.com/vi/mTeVYvCqEWQ/hqdefault.jpg" alt="This Mod Makes AKAI MPC Sample Play Music for You — ArpeggiGator Explained #mpc #Arpeggiator #akai" width="180"><br><sub>This Mod Makes AKAI MPC Sample Play Music for You — Ar</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 </div>
