@@ -30,6 +30,7 @@
 pub mod audio;
 pub mod draw;
 pub mod event;
+mod firmware;
 pub mod hook;
 pub mod image;
 pub mod loader;
@@ -45,5 +46,6 @@ pub use event::{
     NoteEvent, NoteFlow, NoteInterceptor, PadAction, PadEvent, PadFlow, PaintEvent, SurfaceEvent,
     SurfaceFlow, erase, shift,
 };
+pub use firmware::{FirmwareBackend, active_backend as active_firmware};
 pub use loader::{InstallError, install};
 pub use midi::PhysicalPad;

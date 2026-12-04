@@ -8,17 +8,19 @@
 
 `ARPEGGIATOR` · `MELODY` · `MUTATOR` · `ACCORDATOR` · `ORBITATOR` · `AUTOKRATOR` · `ROTATOR` · `T-REX` · `BOMBARDINO`
 
-**Latest / default: [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3)** — BOMBARDINO engine and approved changes; 201/201 unit tests passed in both feature modes.
+<strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong>
 
-**Stable: [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12)** — verified 0.0.7.x build; 116/116 unit tests passed in both feature modes.
+**Latest / default: [v0.1.2.1](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.2.1)** — universal dual-firmware release (`1.4.0.8` + `1.3.0.12`), one `.zip` and one `.so`, `SHIFT+B3` firmware readout, `1.4` Developer Mode root `autorun.sh` + `1.3` `autorun/`, `pads-off` + `ExecStopPost` cleanup; `205/205` unit tests (`cargo test --all-targets --locked`), `114+1` SDK tests, `20/20` verifier checks, verified on QA emulators (`1.3` + `1.4`) and confirmed on physical MPC Sample hardware.
 
-**Legacy (published): [v0.0.7.4](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.4)** — native pad LED restoration on top of the STOP repaint fix. Its artifacts and hashes are unchanged.
+**Previous: [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3)** — nine-engine release with BOMBARDINO (**firmware 1.3.0.12 only**; `201/201` unit tests passed in both feature modes).
 
-**[User manual](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
+**Stable: [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12)** — verified 0.0.7.x build (**firmware 1.3.0.12 only**; `116/116` unit tests passed in both feature modes).
+
+**[User manual (v0.1.2.1)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.2.1.md)** · **[Archived manual (v0.1.1.3)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
 
 ❤️ SPONSOR: <a href="https://github.com/sponsors/OSCILLUNE"><img src="assets/github-red.svg" alt="GITHUB" width="62" height="16"></a> / <a href="https://ko-fi.com/arpeggigator"><img src="assets/kofi-red.svg" alt="KOFI" width="39" height="16"></a> ☕
 
-**<span style="color:#2563eb">DOWNLOAD</span>** — see the [Download](#download) section: 0.1.1.3 (latest / default), 0.0.7.12 (stable) and 0.0.7.4 (legacy), each with an SD-card ZIP and a separate emulator `.so`.
+**<span style="color:#2563eb">DOWNLOAD</span>** — see the [Download](#download) section: **v0.1.2.1** (latest / default), **v0.1.1.3** (previous, 1.3.0.12 only) and **v0.0.7.12** (stable, 1.3.0.12 only), each with an SD-card `.zip` and a separate emulator `.so`.
 
 ❤️ SPONSOR: <a href="https://github.com/sponsors/OSCILLUNE"><img src="assets/github-red.svg" alt="GITHUB" width="62" height="16"></a> / <a href="https://ko-fi.com/arpeggigator"><img src="assets/kofi-red.svg" alt="KOFI" width="39" height="16"></a> ☕
 
@@ -41,7 +43,7 @@
 
 > **ArpeggiGator is BETA software.** It is unofficial, experimental and provided **“AS IS”**, without warranties of any kind. You install and use it **entirely at your own risk**.
 >
-> Bugs or incompatibilities may cause crashes, unexpected behaviour, loss of work, damaged or corrupted project files, SD-card data loss, or other software or device problems. **Back up your projects and the entire original SD card (including any existing `autorun/` folder) before installation.**
+> Bugs or incompatibilities may cause crashes, unexpected behaviour, loss of work, damaged or corrupted project files, SD-card data loss, or other software or device problems. **Back up your entire original SD card (including any existing `autorun/` folder and root `autorun.sh`) and all your projects before installation.**
 >
 > **To the maximum extent permitted by applicable law, OSCILLUNE and the project's authors and contributors accept no liability for any loss, damage, data loss, device malfunction or other consequences arising from installing or using ArpeggiGator.** Nothing in this notice excludes rights or liabilities that cannot legally be excluded.
 
@@ -51,12 +53,13 @@
 
 ## What it is
 
-ArpeggiGator is an unofficial, performance-focused mod for **Akai MPC Sample** firmware **1.3.0.12**. It adds nine optional musical engines **inside the existing 16 Levels mode**. Play evolving arpeggios, melodies, chords or orbital patterns using your own samples, with hands-on controls for rate, patterns and HOLD.
+ArpeggiGator is an unofficial, performance-focused mod for **Akai MPC Sample** firmware **1.4.0.8** and **1.3.0.12**. Starting with **v0.1.2.1**, one universal dual-firmware build adds nine optional musical engines **inside the existing 16 Levels mode**. Play evolving arpeggios, melodies, chords or orbital patterns using your own samples, with hands-on controls for rate, patterns and HOLD.
 
-**Your MPC stays your MPC.** The mod loads from the SD card at startup, copies its library to volatile `/run` and leaves the verified firmware untouched. Outside the mod's controls you can keep using the MPC Sample as usual.
+**Your MPC stays your MPC.** At boot, the autorun script verifies the target firmware guard hash (`1.3.0.12` or `1.4.0.8`), copies `arpeggigator.so` and `pads-off.sh` into volatile `/run`, installs temporary `/run` systemd drop-ins including `ExecStopPost=-/run/arpeggigator-pads-off.sh`, and leaves `/etc`, `/data`, `/content`, `/factory`, `/usr`, `/opt` and flash firmware untouched. Removing the SD card and rebooting returns the unit to stock behaviour.
 
 - **Nine engines:** classic patterns, melodic phrases, evolving mutations, expressive chords and generative ambient movement.
-- **Hands-on controls:** three soft keys, the DATA encoder and your pads.
+- **Universal dual-firmware support (`v0.1.2.1`):** one `.zip` and one `.so` target both `1.4.0.8` and `1.3.0.12` with `native-audio`, `WouldBlock` non-blocking input (`with_mod_input`, event `value != 0` filter, 25 ms pacing, `btn_to=0`, diagnostic ticks kept outside `on_paint`), and Trim / 16 Levels LED restoration.
+- **Hands-on controls:** three soft keys (`B1`/`B2`/`B3`), the DATA encoder and your pads.
 - **Original visuals:** a pixel gator and a different scene for every mode.
 
 ## Interface tree
@@ -68,7 +71,7 @@ MPC Sample (firmware)
         └── [SHIFT held OR engine enabled] → ArpeggiGator overlay
             ├── left: animation (a different gator for each mode)
             ├── top right: MODE + parameters + RATE + HOLD
-            └── bottom: B1 / B2 / B3 captions (only while SHIFT is held)
+            └── bottom: B1 / B2 / B3 captions (only while SHIFT is held; Off shows v0.1.2.1 and FW version)
 ```
 
 **SHIFT + DATA / ENGINE LIBRARY** (a second, independent menu tree):
@@ -103,11 +106,11 @@ All shortcuts work **only in 16 Levels** (exceptions: STOP and PLAY).
 | Button | Without SHIFT | With SHIFT |
 |:--|:--|:--|
 | **B1** (SCREEN 1) | — | **Change mode**: Off → ARPEGGIATOR → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off |
-| **B2** (SCREEN 2) | — | **Parameter 1** — depends on the mode; in **Off** the B2 cell shows `v0.1.1.3` |
-| **B3** (SCREEN 3) | — | **Parameter 2** — depends on the mode; **CANCEL** when the ENGINE LIBRARY is open (closes the menu, no engine change) |
+| **B2** (SCREEN 2) | — | **Parameter 1** — depends on the mode; in **Off** the B2 cell shows `v0.1.2.1` |
+| **B3** (SCREEN 3) | — | **Parameter 2** — depends on the mode; in **Off** (`v0.1.2.1`) the B3 cell shows the detected firmware (`FW 1.3.0.12` or `FW 1.4.0.8`); **CANCEL** when ENGINE LIBRARY is open |
 | **DATA** (knob) | turn = **RATE**, press = **HOLD on/off** | press = **open the ENGINE LIBRARY**, turn = **browse**, press = **select** |
 | **16 LEVELS** | enter/exit the view | does not exit the view |
-| **PAD 1…16** | feeds notes into the engine | firmware shortcut, not a note |
+| **PAD 1…16** | feeds notes into the engine | firmware shortcut (`PAD 8` opens **MIDI Config** on 1.4.x), not a note |
 | **STOP** | single press = native behaviour; **double press within ≤650 ms** = full reset | — |
 | **PLAY** | the mod only reads the firmware transport | — |
 
@@ -144,10 +147,34 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 
 **Tip:** start with **ORBITATOR → AMBIENT → CALM** for evolving soundscapes, or **ACCORDATOR → WARM → WAVE** for lush harmonic movement.
 
-Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DATA MENU capture (30 Nov 2026). The screenshots show the original interface layout; 0.0.7.2 changes only the chord-mode label to `ACCORDATOR` / `MODE: ACCORD`.
-
-
 ### Screens
+
+#### v0.1.2.1 Dual-Firmware QA Captures (FW 1.3.0.12 & FW 1.4.0.8)
+
+<div align="center">
+
+<table align="center">
+<tr>
+<td align="center" width="50%"><strong>v0.1.2.1 — Firmware 1.3.0.12 (SHIFT readout)</strong></td>
+<td align="center" width="50%"><strong>v0.1.2.1 — Firmware 1.4.0.8 (SHIFT readout)</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/qa13-v0.1.2.1-shift-fw13.png" width="100%" alt="v0.1.2.1 firmware 1.3.0.12 SHIFT readout"></td>
+<td align="center" width="50%"><img src="docs/screens/qa14-v0.1.2.1-shift-fw14.png" width="100%" alt="v0.1.2.1 firmware 1.4.0.8 SHIFT readout"></td>
+</tr>
+<tr>
+<td align="center" width="50%"><strong>v0.1.2.1 — ORBITATOR (1.3.0.12)</strong></td>
+<td align="center" width="50%"><strong>v0.1.2.1 — ORBITATOR (1.4.0.8)</strong></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="docs/screens/qa13-v0.1.2.1-orbitator-shift.png" width="100%" alt="v0.1.2.1 ORBITATOR on 1.3.0.12"></td>
+<td align="center" width="50%"><img src="docs/screens/qa14-v0.1.2.1-orbitator-shift.png" width="100%" alt="v0.1.2.1 ORBITATOR on 1.4.0.8"></td>
+</tr>
+</table>
+
+</div>
+
+#### Nine Engines Overview (320x240 captures)
 
 <div align="center">
 
@@ -195,9 +222,10 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 </table>
 
 </div>
+
 ## Procedures
 
-1. **Enable the mod:** go to **Sample**, open **16 LEVELS** and hold **SHIFT** — the softkey captions and the overlay appear. In **Off** the B2 cell shows `v0.1.1.3` and the right panel shows `SHIFT + DATA: MENU`. Use **SHIFT + B1** to pick a mode and **SHIFT + B2/B3** for its parameters.
+1. **Enable the mod:** go to **Sample**, open **16 LEVELS** and hold **SHIFT** — the softkey captions and the overlay appear. In **Off** (`v0.1.2.1`), **B2** shows `v0.1.2.1`, **B3** shows `FW 1.3.0.12` or `FW 1.4.0.8`, and the right panel shows `SHIFT + DATA: MENU`. Use **SHIFT + B1** to pick a mode and **SHIFT + B2/B3** for its parameters.
 2. **Choose a module with the ENGINE LIBRARY:** in 16 Levels hold **SHIFT** and press **DATA** — the menu opens on the current module (cursor `0/9…9/9`). Turn **DATA** to browse; the engine and audio stay unchanged. Press **DATA** to select and close, or press **B3** to cancel — B3 closes the menu without changing the engine or parameter. Leaving 16 Levels or a double STOP also dismisses the menu.
 3. **HOLD and notes:** press **DATA** to toggle HOLD. In melodic/generative modes a tapped pad becomes a latch (green) and a new pad takes over the voice. In ARPEGGIATOR, HOLD XORs pad bits. Press DATA again to clear the latches and turn HOLD off.
 4. **Freeze (MUTATOR):** hold SHIFT and tap **B3** to toggle `FRZ ON/OFF`; subsequent loops play identically.
@@ -206,19 +234,21 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 
 ## Installation
 
-> **Compatibility:** designed for AKAI MPC Sample firmware **1.3.0.12**. Tested in the virtual emulator and confirmed on physical hardware (30-60 min test session). A downloadable ZIP is documented for the **v0.0.7.4** legacy release; 0.1.1.3 and 0.0.7.12 downloads are available. This is still **BETA software** — back up everything before installing.
+> **Compatibility:** **v0.1.2.1** is a **universal dual-firmware** build designed for AKAI MPC Sample firmware **1.4.0.8** and **1.3.0.12**. Verified in both QA emulators (`130x` automated runs, `30 fps`, audio, `5 min` stability, `205/205` unit tests, `114+1` SDK tests, `20/20` verifier checks) and confirmed working on physical hardware. Still **BETA software** — back up everything before installing.
 
-1. **Back up your entire SD card** to your computer before making any changes.
-2. **MOVE / COPY / BACK UP your existing `autorun/` folder.** If the SD card already has an `autorun/` folder, move it to your computer — or copy it there, verify the backup, and then **remove the original `autorun/` folder from the SD card**. The card must have **no existing `autorun/` folder** before installing ArpeggiGator. **NEVER merge the new files into an existing `autorun/` folder.**
-3. **Download the ZIP for the version you choose** from the [Download](#download) table below. The default is `arpeggigator-v0.1.1.3.zip`; the stable option is `arpeggigator-v0.0.7.12.zip`; the legacy option is `arpeggigator-v0.0.7.4.zip` (published). Only the ZIP is the SD-card package — the `.so` is for the emulator.
-4. **Extract the ZIP.** You should see a new `autorun/` folder inside.
-5. **Copy the NEW `autorun/` folder to the root of the SD card**, preserving all files and subfolders. The card should contain `autorun/autorun.sh` — not a ZIP file placed on the card.
-6. **Safely eject the SD card**, power off the MPC Sample, insert the card and power it on.
-7. **Open Sample → 16 Levels** and use the controls above.
+1. **Back up your entire SD card and all your projects** to your computer before making any changes. Preserve your `MPC-Sample/` content folder.
+2. **MOVE / COPY / BACK UP any existing `autorun/` folder and root `autorun.sh`.** If the SD card already has an `autorun/` folder or a root `autorun.sh`, move or copy them to your computer, verify the backup, and remove the old autorun files from the SD card. **NEVER merge new autorun files into an existing `autorun/` folder.**
+3. **Download `arpeggigator-v0.1.2.1.zip`** from the [Download](#download) table below (or choose `v0.1.1.3` / `v0.0.7.12` for 1.3.0.12-only setups). Verify its SHA-256 (`shasum -a 256 arpeggigator-v0.1.2.1.zip`). Only the `.zip` is the SD-card package — **do NOT place `-lab.so` onto the SD card** (`.so` is for emulator / QA-DEV only).
+4. **Extract ALL entries from the ZIP directly to the ROOT of the SD card.** For `v0.1.2.1`, do **not** copy only `autorun/`: firmware `1.4.0.8` requires the root `autorun.sh` alongside `autorun/` (`autorun/arpeggigator.so`, `autorun/autorun.sh`, `autorun/autorun.json`, `autorun/autorun.check`, `autorun/pads-off.sh`, plus `HANDOFF-BEFORE-CARD-INSERT-0.1.2.1.md`). Never place an unextracted `.zip` on the card as the installation.
+5. **Safely eject the SD card**, power off the MPC Sample, insert the card and power it on.
+6. **Firmware setup:**
+   - **On firmware `1.4.0.8` (Developer Mode):** open **MIDI Config** (`SHIFT + PAD 8`) → **Dev Enhancements (Beta)** → set **Developer Mode = ON** (`Custom Plug-In Support` may stay **Off**) → perform a **full reboot** of the MPC Sample with the card inserted → when prompted whether to run `autorun.sh`, choose **Yes**. The script is idempotent and installs runtime hooks + `ExecStopPost=-/run/arpeggigator-pads-off.sh` strictly under `/run`.
+   - **On firmware `1.3.0.12`:** boots automatically from `autorun/` on the SD card while the card is inserted (no Developer Mode toggle required).
+7. **Open Sample → 16 Levels**, hold **SHIFT**, confirm `v0.1.2.1` on **B2** and `FW 1.3.0.12` or `FW 1.4.0.8` on **B3**, and play.
 
-**Already using another mod?** ArpeggiGator's `autorun/` folder **replaces** the previous one on that card; it is **not** merged with it. Keep the old `autorun/` backup safe so you can restore it later. Running multiple autorun mods together is not supported or verified.
+**Already using another mod?** ArpeggiGator's `autorun/` folder and root `autorun.sh` replace previous autorun files on that card; do **not** merge mods. Running multiple autorun mods together is not supported or verified.
 
-**Uninstall / restore:** power off the MPC, remove the ArpeggiGator card or restore your original backed-up `autorun/` folder, then restart.
+**Uninstall / restore:** power off the MPC, remove the ArpeggiGator card or restore your backed-up `autorun/` folder (leaving `MPC-Sample/` intact), and reboot.
 
 ## Preview
 
@@ -232,54 +262,59 @@ Screens below: DEV capture of build `0.1.1.3` (29 Nov 2026) plus the SHIFT + DAT
 
 > ### ⚠️ Compatibility — read before you insert the card
 >
-> **TESTED:** The 0.0.7.x line, including legacy **v0.0.7.4**, was developed and tested in the virtual MPC Sample emulator (QA/DEV) and confirmed on physical AKAI MPC Sample hardware, on **firmware 1.3.0.12** (guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f`). The 0.0.7.x package ships a `native-audio` build targeted at firmware 1.3.0.12 with hook-signature verification. Emulator audio (`MPC_MOD_FEATURES=emulator-audio`) was used only in experimental phases; the release build uses native audio and is firmware-guarded. Builds for **0.1.1.3** (latest) and **0.0.7.12** (stable) were verified by SHA-256 and unit-test results (201/201 and 116/116); no additional hardware or firmware claim is made here.
+> <strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong>
 >
-> **NOT TESTED:** **No other firmware version**, **no other MPC model**, and **no other operating system or environment** has been tested. Compatibility outside the tested emulator + firmware 1.3.0.12 combination is **unknown and unverified**.
-> **KNOWN ISSUE (emulator only):** In the virtual MPC Sample emulator, the LCD animation may appear to refresh only when a note or sample fires. Pressing and releasing SHIFT forces an immediate repaint.
-> >
-> **BEFORE YOU INSERT THE CARD:** make a complete backup of your **entire original SD card** and **all your projects** to a computer. Verify the backup, then install. If the card already has an `autorun/` folder, back it up and remove it first — do not merge.
+> **TESTED (`v0.1.2.1`):** Developed and verified (`205/205` unit tests via `cargo test --all-targets --locked`, `114+1` SDK tests, `20/20` `scripts/verify-v070.py` package integrity/safety checks) in BOTH QA emulator environments (**1.4.0.8** guard `2b1ce171e951c90bf08cf375d7db9065f1782745b07a436bb2d22fdaabba0af0` and **1.3.0.12** guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f` — `130x` stress runs, `30 fps` LCD animation, native audio, `5 min` stability) AND confirmed working on physical AKAI MPC Sample hardware. Ships as a single `native-audio` universal build with runtime firmware detection, `autorun/pads-off.sh` and `ExecStopPost=-/run/arpeggigator-pads-off.sh`.
+>
+> **TESTED (`v0.1.1.3` and `v0.0.7.12`):** **1.3.0.12 only** (`201/201` unit tests for `v0.1.1.3`; `116/116` unit tests for `v0.0.7.12`; `v0.1.1.3` hardware status was field-reported as INFERRED and carries an emulator-only LCD animation repaint issue note — upgrade to `v0.1.2.1`).
+>
+> **NOT TESTED:** **No other firmware version** besides `1.4.0.8` and `1.3.0.12`, **no other MPC model**, and **no other operating system or environment** has been tested. Compatibility outside the tested AKAI MPC Sample `1.4.0.8` / `1.3.0.12` + emulator environments is unknown and unverified.
+>
+> **BEFORE YOU INSERT THE CARD:** make a complete backup of your **entire original SD card** and **all your projects** to a computer. Verify the backup, then install. If the card already has `autorun/` or `autorun.sh`, back it up and remove it first — do not merge.
 >
 > This is **BETA software**, unofficial and provided **“AS IS”**, entirely at your own risk.
 
 ## Download
 
-Three versions are listed — **0.1.1.3** (latest / default), **0.0.7.12** (stable) and **0.0.7.4** (legacy). Each version has exactly two artifacts: the ZIP, ready to use per the MPC installation instructions above, and the emulator `.so`, supplied separately for QA/DEV.
+Three versions are listed — **v0.1.2.1** (latest / default), **v0.1.1.3** (previous, 1.3.0.12 only) and **v0.0.7.12** (stable, 1.3.0.12 only). Each version has exactly two artifacts: the SD-card `.zip` (extract **all** ZIP contents to SD root for `v0.1.2.1`) and the emulator `.so`, supplied separately for QA/DEV.
 
-| Version | Artifact (two links per version) | Purpose | SHA-256 |
-|:--|:--|:--|:--|
-| 0.1.1.3 (latest / default) | [`arpeggigator-v0.1.1.3.zip`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3.zip) | Ready-to-use SD-card package for physical MPC Sample 1.3.0.12. Unzip and copy `autorun/` to the card. | `5571902cc63d192ab8ea655c14be49d995465b7c5ebdc42686f95b49643e747d` |
-| 0.1.1.3 (latest / default) | [`arpeggigator-v0.1.1.3-lab.so`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3-lab.so) | Emulator / QA-DEV via `python3 lab.py preload …`. **This is not an SD-card package.** | `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064` |
-| 0.0.7.12 (stable) | [`arpeggigator-v0.0.7.12.zip`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12.zip) | Ready-to-use SD-card package for physical MPC Sample 1.3.0.12. Unzip and copy `autorun/` to the card. | `c066f1214d4acd80473af7229d9a9030491a7461ca0e00f02957dd8395d98e2a` |
-| 0.0.7.12 (stable) | [`arpeggigator-v0.0.7.12-lab.so`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12-lab.so) | Emulator / QA-DEV via `python3 lab.py preload …`. **This is not an SD-card package.** | `054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c` |
-| 0.0.7.4 (legacy) | [`arpeggigator-v0.0.7.4.zip`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.4/arpeggigator-v0.0.7.4.zip) — published | Ready-to-use SD-card package for physical MPC Sample 1.3.0.12. Unzip and copy `autorun/` to the card. | `dea08ff69b0db23a0f79e053d40f8acede78801139e5f102cd41464ab7119c97` |
-| 0.0.7.4 (legacy) | [`arpeggigator-v0.0.7.4-lab.so`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.4/arpeggigator-v0.0.7.4-lab.so) — published | Emulator / QA-DEV via `python3 lab.py preload …`. **This is not an SD-card package.** | `60b1cbed5a74def68873fb6ef898946e66619a9ad8198aaf9d9da458375f50ad` |
+<strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong>
 
-Verify the chosen package before inserting the card. The expected SHA-256 is the value in the table above:
+| Version | Artifact (two links per version) | Size | Purpose | SHA-256 |
+|:--|:--|:--|:--|:--|
+| **v0.1.2.1** (latest / default) | [`arpeggigator-v0.1.2.1.zip`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.2.1/arpeggigator-v0.1.2.1.zip) | 356,598 B | Ready-to-use universal SD-card package (8 entries) for physical MPC Sample **1.4.0.8** and **1.3.0.12**. Extract all files to SD root. | `8dc93dbb8f487ce78c47e887f5c94a6d733781a03bd53927da1bc063201e31cc` |
+| **v0.1.2.1** (latest / default) | [`arpeggigator-v0.1.2.1-lab.so`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.2.1/arpeggigator-v0.1.2.1-lab.so) | 677,512 B | Emulator / QA-DEV (`1.4.0.8` + `1.3.0.12`) via `python3 lab.py preload …`. **This is not an SD-card package.** | `772910c98267d16c10a94602107585fdda245e8d6cd677e31788f59c21fd69cc` |
+| v0.1.1.3 (previous) | [`arpeggigator-v0.1.1.3.zip`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3.zip) | 352,275 B | SD-card package for physical MPC Sample **1.3.0.12 only**. | `5571902cc63d192ab8ea655c14be49d995465b7c5ebdc42686f95b49643e747d` |
+| v0.1.1.3 (previous) | [`arpeggigator-v0.1.1.3-lab.so`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3-lab.so) | 676,448 B | Emulator / QA-DEV (**1.3.0.12 only**). **This is not an SD-card package.** | `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064` |
+| v0.0.7.12 (stable) | [`arpeggigator-v0.0.7.12.zip`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12.zip) | 321,572 B | SD-card package for physical MPC Sample **1.3.0.12 only**. | `c066f1214d4acd80473af7229d9a9030491a7461ca0e00f02957dd8395d98e2a` |
+| v0.0.7.12 (stable) | [`arpeggigator-v0.0.7.12-lab.so`](https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12-lab.so) | 611,232 B | Emulator / QA-DEV (**1.3.0.12 only**). **This is not an SD-card package.** | `054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c` |
+
+Verify the chosen package before inserting the card (`shasum -a 256` on macOS, `sha256sum` on Linux):
 
 ```
-shasum -a 256 arpeggigator-v0.1.1.3.zip
+shasum -a 256 arpeggigator-v0.1.2.1.zip
 ```
 
 ## Version history
 
 | Version | Status | Summary | Tag |
 |:--|:--|:--|:--|
-| 0.1.1.3 | latest / default | BOMBARDINO engine and approved changes; 201/201 tests in both feature modes. | [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3) |
-| 0.0.7.12 | stable | Verified 0.0.7.x build; 116/116 tests in both feature modes. | [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12) |
-| 0.0.7.4 | legacy | Native pad LED restoration and the STOP repaint fix; artifacts unchanged. | [v0.0.7.4](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.4) — published |
+| **v0.1.2.1** | **latest / default** | Universal dual-firmware release (`1.4.0.8` + `1.3.0.12`), one `.zip` + one `.so`, `SHIFT+B3` firmware readout, `1.4` root `autorun.sh`, `pads-off` + `ExecStopPost`; `205/205` unit tests (`cargo test --all-targets --locked`), `114+1` SDK tests, `20/20` verifier checks, QA `1.3` + `1.4` + physical MPC verified. | [v0.1.2.1](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.2.1) |
+| v0.1.1.3 | previous | BOMBARDINO engine and approved UI/panel changes (**1.3.0.12 only**); `201/201` unit tests in both feature modes. | [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3) |
+| v0.0.7.12 | stable | Verified 0.0.7.x build (**1.3.0.12 only**); `116/116` unit tests in both feature modes. | [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12) |
 
-Full release notes: [CHANGELOG.md](CHANGELOG.md).
+Full release notes: [CHANGELOG.md](CHANGELOG.md). Note: `Cargo.toml` / `Cargo.lock` keep package version `0.0.7-4` while the shipped firmware release / UI label (`VERSION_LABEL`) is `v0.1.2.1`.
 
 ## License annotation
 
 ArpeggiGator is licensed **GPL-3.0** (`GPL-3.0-only`); see [LICENSE](LICENSE). The vendored upstream `vendor/mpc-sample-sdk/LICENSE` is an **MIT** license from the upstream SDK; it is left unchanged and is mentioned here only to make the distinction explicit.
 
-- **Verified environment:** firmware-targeted aarch64 MPC Sample emulator and physical MPC Sample hardware.
+- **Verified environment:** firmware-targeted aarch64 MPC Sample emulator (`1.4.0.8` and `1.3.0.12`) and physical AKAI MPC Sample hardware.
 - **Independent project:** not affiliated with, endorsed by or supported by AKAI Professional.
 
 ## Development notes
 
-Interested in the implementation? See the [changelog](CHANGELOG.md) and the [user manual](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md).
+Interested in the implementation? See the [changelog](CHANGELOG.md) and the [user manual](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.2.1.md).
 
 ## Contact
 

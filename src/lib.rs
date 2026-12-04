@@ -881,7 +881,8 @@ impl Mod for ArpeggiGator {
             self.browser.close();
         }
         let now = clock::now_ms();
-        diag::tick();
+        // `diag::tick()` runs on the background tempo worker thread (src/tempo.rs),
+        // keeping file I/O and stderr logging out of UI paint & module mutex.
         let preview = PREVIEW_STATE.load(Ordering::Acquire);
         // Variant S (KOM 280): HOLD armed without active/latched pads stays
         // still so SHIFT repaints cannot crank an idle scene.
@@ -2119,6 +2120,45 @@ mod animation_input_tests {
         assert_eq!(module.browser.selected(), EngineMode::Off);
         assert_eq!(engine_browser::MODES.len(), engine_browser::TOTAL_MODES_LEN);
     }
+
+    #[test]
+    fn shift_press_and_release_track_shift_active_and_gate_b1_b2_b3() {
+        let _guard = INPUT_TEST_LOCK.lock().unwrap();
+        let mut module = ArpeggiGator::default();
+        module.on_start();
+        module.on_button(button_ev(button::LEVELS, true, false));
+        assert!(module.is_16_levels_active());
+
+        // SHIFT press enables SHIFT_ACTIVE and B2 is consumed cleanly.
+        assert_eq!(
+            module.on_button(button_ev(button::SHIFT, true, false)),
+            ButtonFlow::Forward
+        );
+        assert!(SHIFT_ACTIVE.load(Ordering::Acquire));
+        assert_eq!(
+            module.on_button(button_ev(BUTTON_B2, true, true)),
+            ButtonFlow::Consume
+        );
+        assert_eq!(
+            module.on_button(button_ev(BUTTON_B2, false, true)),
+            ButtonFlow::Consume
+        );
+
+        // SHIFT release clears SHIFT_ACTIVE and subsequent B1 is forwarded.
+        assert_eq!(
+            module.on_button(button_ev(button::SHIFT, false, true)),
+            ButtonFlow::Forward
+        );
+        assert!(!SHIFT_ACTIVE.load(Ordering::Acquire));
+        assert_eq!(
+            module.on_button(button_ev(BUTTON_B1, true, false)),
+            ButtonFlow::Forward
+        );
+
+        module.on_button(button_ev(button::LEVELS, true, false));
+        module.reset_engine_state();
+        lighting::reset_lighting();
+    }
 }
 
 #[cfg(test)]
@@ -2192,6 +2232,4 @@ mod anim_accumulator_tests {
         let preview_with_pad = PREVIEW_ENABLED | HOLD_ENABLED | 1;
         assert!((preview_with_pad & PAD_MASK) != 0);
     }
-
-
 }

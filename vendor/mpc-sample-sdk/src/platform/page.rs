@@ -4,15 +4,12 @@
 //! screen, and is it in chop mode?  Both are answered by the page's own
 //! predicate, not by guessing from state the mod tracks itself.
 
+use crate::firmware;
 use crate::image;
 use core::sync::atomic::{AtomicUsize, Ordering};
 
-/// The Sample page's vtable, as an offset from the image base.
+/// The Sample page's vtable, as an offset from the image base (1.3.0.12 reference).
 pub const SAMPLE_PAGE_VTABLE: usize = 0x6e2_12a0;
-/// `[screen + 0x1ee0]` is the chop-mode view the predicate takes.
-const CHOP_VIEW: usize = 0x1ee0;
-/// The app's predicate for "this view is in chop mode".
-const CHOP_PREDICATE: usize = 0x112_fd50;
 
 /// The Sample page the mod last painted.  It keeps its exported name because the
 /// device tests find the page through it.
@@ -33,9 +30,12 @@ pub(crate) fn set_screen(screen: usize) {
 /// Whether `screen` is a Sample page.
 #[must_use]
 pub fn is_sample_page(screen: usize) -> bool {
+    let Some(offsets) = firmware::active_offsets() else {
+        return false;
+    };
     screen != 0
         && image::read_pointer(screen)
-            .is_some_and(|vtable| vtable == image::base() + SAMPLE_PAGE_VTABLE)
+            .is_some_and(|vtable| vtable == image::base() + offsets.sample_page_vtable)
 }
 
 /// Whether the Sample page is visible and showing a sample.
@@ -44,11 +44,14 @@ pub fn is_sample_page(screen: usize) -> bool {
 /// `screen` must be a live native page on its owning UI thread.
 #[must_use]
 pub unsafe fn visible(screen: usize) -> bool {
+    let Some(offsets) = firmware::active_offsets() else {
+        return false;
+    };
     if !is_sample_page(screen) {
         return false;
     }
-    // SAFETY: `base + CHOP_PREDICATE` is the page's own predicate.
-    unsafe { image::int_of_pointer(image::base() + CHOP_PREDICATE, screen) != 0 }
+    // SAFETY: `base + offsets.chop_predicate` is the page's own predicate.
+    unsafe { image::int_of_pointer(image::base() + offsets.chop_predicate, screen) != 0 }
 }
 
 /// Whether the Sample page is in chop mode.
@@ -57,21 +60,40 @@ pub unsafe fn visible(screen: usize) -> bool {
 /// `screen` must be a live native page on its owning UI thread.
 #[must_use]
 pub unsafe fn chop_mode(screen: usize) -> bool {
+    let Some(offsets) = firmware::active_offsets() else {
+        return false;
+    };
     if !is_sample_page(screen) {
         return false;
     }
-    // SAFETY: same predicate, applied to the page's chop view.
-    unsafe {
-        image::int_of_pointer(
-            image::base() + CHOP_PREDICATE,
-            screen.wrapping_add(CHOP_VIEW),
-        ) != 0
+    if let Some((controller_offset, flag_offset)) = offsets.chop_controller {
+        let Some(controller) = screen
+            .checked_add(controller_offset)
+            .and_then(image::read_pointer)
+        else {
+            return false;
+        };
+        let mut flag = [0_u8; 1];
+        return controller
+            .checked_add(flag_offset)
+            .is_some_and(|address| image::read(address, &mut flag) && (flag[0] & 1) != 0);
     }
+    if let Some(chop_view) = offsets.chop_view {
+        // SAFETY: same predicate, applied to the page's chop view.
+        return unsafe {
+            image::int_of_pointer(
+                image::base() + offsets.chop_predicate,
+                screen.wrapping_add(chop_view),
+            ) != 0
+        };
+    }
+    false
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{CHOP_VIEW, SAMPLE_PAGE_VTABLE, chop_mode, screen, set_screen, visible};
+    use super::{SAMPLE_PAGE_VTABLE, chop_mode, screen, set_screen, visible};
+    use crate::firmware::FW13_OFFSETS;
 
     #[test]
     fn a_null_screen_is_never_a_sample_page() {
@@ -80,7 +102,7 @@ mod tests {
         // SAFETY: null is rejected without native calls.
         assert!(!unsafe { chop_mode(0) });
         assert_eq!(SAMPLE_PAGE_VTABLE, 0x6e2_12a0);
-        assert_eq!(CHOP_VIEW, 0x1ee0);
+        assert_eq!(FW13_OFFSETS.chop_view, Some(0x1ee0));
     }
 
     #[test]

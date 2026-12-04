@@ -1,10 +1,10 @@
-//! Experimental native audio path for the virtual MPC running 1.3.0.12.
+//! Native audio path for MPC Sample 1.3.0.12 and 1.4.0.8.
 
 #![allow(dead_code)]
 
 use core::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering::*};
 
-use mpc_sample_sdk::{NoteEvent, NoteFlow, hook, image, platform::clock};
+use mpc_sample_sdk::{FirmwareBackend, NoteEvent, NoteFlow, active_firmware, hook, image, platform::clock};
 
 use crate::{
     BarLength, ChordMood, EngineMode, MelodyVariant, MutationIntensity, OrbitAtmosphere,
@@ -14,27 +14,156 @@ use crate::{
 };
 use crate::dsp;
 
-const RENDER_OFFSET: usize = 0x18dbcc0;
-const RENDER_VTABLE: usize = 0x6e3b220;
-const ENGINE_OFFSET: usize = 0x5c0;
-const ENGINE_VTABLE: usize = 0x6e7f2d0;
-const DISPATCH_OFFSET: usize = 0x211b090;
-const PITCH_OFFSET: usize = 0x27e4400;
-const KILL_ALL_VOICES: usize = 0x2118a20;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NativeAudioProfile {
+    pub render_offset: usize,
+    pub render_sig: [u32; 4],
+    pub render_vtable: usize,
+    pub render_vtable_slot: usize,
+    pub engine_offset: usize,
+    pub engine_vtable: usize,
+    pub dispatch_offset: usize,
+    pub dispatch_tail_sig: [u32; 4],
+    pub pitch_offset: usize,
+    pub pitch_tail_sig: [u32; 4],
+    pub kill_all_voices: usize,
+    pub kill_sig: [u32; 4],
+}
+
+const DISPATCH_TAIL_SIG: [u32; 4] = [0xd103_03ff, 0xa906_7bfd, 0x9101_83fd, 0xa907_53f3];
+const PITCH_TAIL_SIG: [u32; 4] = [0xa9bf_7bfd, 0x2a01_03e4, 0x2a02_03e5, 0x9100_03fd];
+const KILL_ALL_SIG: [u32; 4] = [0xd503_233f, 0xa9bb_7bfd, 0x9100_03fd, 0xa902_5bf5];
+
+pub(crate) const FW13_AUDIO: NativeAudioProfile = NativeAudioProfile {
+    render_offset: 0x18d_bcc0,
+    render_sig: [0xd503_233f, 0xd103_83ff, 0xa907_7bfd, 0x9101_c3fd],
+    render_vtable: 0x6e3_b220,
+    render_vtable_slot: 3,
+    engine_offset: 0x5c0,
+    engine_vtable: 0x6e7_f2d0,
+    dispatch_offset: 0x211_b090,
+    dispatch_tail_sig: DISPATCH_TAIL_SIG,
+    pitch_offset: 0x27e_4400,
+    pitch_tail_sig: PITCH_TAIL_SIG,
+    kill_all_voices: 0x211_8a20,
+    kill_sig: KILL_ALL_SIG,
+};
+
+pub(crate) const FW14_AUDIO: NativeAudioProfile = NativeAudioProfile {
+    render_offset: 0x21b_ec80,
+    render_sig: [0xd503_233f, 0xd103_c3ff, 0xa908_7bfd, 0x9102_03fd],
+    render_vtable: 0x772_0820,
+    render_vtable_slot: 3,
+    engine_offset: 0x6b0,
+    engine_vtable: 0x773_ad10,
+    dispatch_offset: 0x25e_5d00,
+    dispatch_tail_sig: DISPATCH_TAIL_SIG,
+    pitch_offset: 0x2c2_fc40,
+    pitch_tail_sig: PITCH_TAIL_SIG,
+    kill_all_voices: 0x25e_3850,
+    kill_sig: KILL_ALL_SIG,
+};
+
 const PAD_SOURCE: u32 = 0x7fff_fffa;
 
-unsafe fn kill_all_voices(engine: usize) {
+#[must_use]
+pub(crate) const fn profile_for(backend: FirmwareBackend) -> NativeAudioProfile {
+    match backend {
+        FirmwareBackend::Fw13 => FW13_AUDIO,
+        FirmwareBackend::Fw14 => FW14_AUDIO,
+    }
+}
+
+fn encode_backend(backend: FirmwareBackend) -> u8 {
+    match backend {
+        FirmwareBackend::Fw13 => 1,
+        FirmwareBackend::Fw14 => 2,
+    }
+}
+
+fn installed_backend() -> Option<FirmwareBackend> {
+    match INSTALLED_BACKEND.load(Acquire) {
+        1 => Some(FirmwareBackend::Fw13),
+        2 => Some(FirmwareBackend::Fw14),
+        _ => None,
+    }
+}
+
+fn words_match_with<F>(base: usize, offset: usize, words: &[u32; 4], read_u32: &mut F) -> bool
+where
+    F: FnMut(usize) -> Option<u32>,
+{
+    words.iter().enumerate().all(|(i, word)| {
+        offset
+            .checked_add(i * 4)
+            .and_then(|rel| base.checked_add(rel))
+            .and_then(|addr| read_u32(addr))
+            == Some(*word)
+    })
+}
+
+pub(crate) fn verify_profile_with<FR32, FRPtr>(
+    base: usize,
+    backend: FirmwareBackend,
+    mut read_u32: FR32,
+    mut read_ptr: FRPtr,
+) -> bool
+where
+    FR32: FnMut(usize) -> Option<u32>,
+    FRPtr: FnMut(usize) -> Option<usize>,
+{
+    if base == 0 {
+        return false;
+    }
+    let profile = profile_for(backend);
+    let slot_offset = profile.render_vtable_slot * core::mem::size_of::<usize>();
+    let Some(vtable_slot) = profile
+        .render_vtable
+        .checked_add(slot_offset)
+        .and_then(|rel| base.checked_add(rel))
+    else {
+        return false;
+    };
+    let Some(expected_render) = base.checked_add(profile.render_offset) else {
+        return false;
+    };
+    if read_ptr(vtable_slot) != Some(expected_render) {
+        return false;
+    }
+    words_match_with(base, profile.render_offset, &profile.render_sig, &mut read_u32)
+        && profile
+            .dispatch_offset
+            .checked_add(4)
+            .is_some_and(|off| words_match_with(base, off, &profile.dispatch_tail_sig, &mut read_u32))
+        && profile
+            .pitch_offset
+            .checked_add(4)
+            .is_some_and(|off| words_match_with(base, off, &profile.pitch_tail_sig, &mut read_u32))
+        && words_match_with(base, profile.kill_all_voices, &profile.kill_sig, &mut read_u32)
+}
+
+pub(crate) fn verify_profile(base: usize, backend: FirmwareBackend) -> bool {
+    verify_profile_with(base, backend, image::read_u32, image::read_pointer)
+}
+
+unsafe fn kill_all_voices(engine: usize, backend: FirmwareBackend) {
     if engine == 0 {
         return;
     }
     let base = image::base();
+    if base == 0 {
+        return;
+    }
+    let profile = profile_for(backend);
     unsafe {
-        let kill_all =
-            core::mem::transmute::<usize, unsafe extern "C" fn(usize)>(base + KILL_ALL_VOICES);
+        let kill_all = core::mem::transmute::<usize, unsafe extern "C" fn(usize)>(
+            base + profile.kill_all_voices,
+        );
         kill_all(engine);
     }
 }
 
+static INSTALLED_BACKEND: AtomicU8 = AtomicU8::new(0);
 static DISPATCH: AtomicUsize = AtomicUsize::new(0);
 static PITCH: AtomicUsize = AtomicUsize::new(0);
 static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
@@ -333,36 +462,16 @@ pub fn capture(event: &mut NoteEvent<'_>) -> Option<NoteFlow> {
 
 pub fn install() {
     let base = image::base();
-    let signatures = [
-        (
-            RENDER_OFFSET,
-            [0xd503233f, 0xd10383ff, 0xa9077bfd, 0x9101c3fd],
-        ),
-        (
-            DISPATCH_OFFSET + 4,
-            [0xd10303ff, 0xa9067bfd, 0x910183fd, 0xa90753f3],
-        ),
-        (
-            PITCH_OFFSET + 4,
-            [0xa9bf7bfd, 0x2a0103e4, 0x2a0203e5, 0x910003fd],
-        ),
-    ];
-    // The two existing SDK hooks have displaced their first instruction.
-    if base == 0
-        || !signatures.into_iter().all(|(offset, words)| {
-            words
-                .into_iter()
-                .enumerate()
-                .all(|(i, word)| image::read_u32(base + offset + i * 4) == Some(word))
-        })
-    {
+    let Some(backend) = active_firmware() else {
+        return;
+    };
+    if !verify_profile(base, backend) {
         return;
     }
+    let profile = profile_for(backend);
     let Some((dispatch, pitch)) = mpc_sample_sdk::sites::note_trampolines() else {
         return;
     };
-    DISPATCH.store(dispatch, Relaxed);
-    PITCH.store(pitch, Relaxed);
     // Startup only, before any render callback can run.
     let mut hooks = match hook::HookEngine::new(
         // SAFETY: SDK already verified this firmware during installation.
@@ -371,11 +480,25 @@ pub fn install() {
         Ok(hooks) => hooks,
         Err(_) => return,
     };
-    // SAFETY: the signature above verifies the exact render entry.
-    if let Ok(original) = unsafe { hooks.prepare(RENDER_OFFSET, render as *const () as usize) } {
-        ORIGINAL.store(original, Relaxed);
-        if hooks.seal().is_ok() && hooks.commit().is_ok() {
-            // The hooks and their trampolines live for the duration of the MPC process.
+    // SAFETY: verify_profile confirmed both the render entry prologue and its vtable slot.
+    if let Ok(original) = unsafe { hooks.prepare(profile.render_offset, render as *const () as usize) }
+    {
+        if hooks.seal().is_ok() {
+            DISPATCH.store(dispatch, Release);
+            PITCH.store(pitch, Release);
+            ORIGINAL.store(original, Release);
+            INSTALLED_BACKEND.store(encode_backend(backend), Release);
+            if hooks.commit().is_ok() {
+                // The hooks and their trampolines live for the duration of the MPC process.
+                return;
+            }
+            hooks.abort();
+            if !hooks.touched() {
+                INSTALLED_BACKEND.store(0, Release);
+                ORIGINAL.store(0, Release);
+                DISPATCH.store(0, Release);
+                PITCH.store(0, Release);
+            }
             return;
         }
     }
@@ -385,24 +508,32 @@ pub fn install() {
 type Render = unsafe extern "C" fn(usize, usize, usize);
 
 unsafe extern "C" fn render(renderer: usize, block: usize, midi: usize) {
-    let original = ORIGINAL.load(Relaxed);
+    let original = ORIGINAL.load(Acquire);
+    if original == 0 {
+        return;
+    }
     // SAFETY: ORIGINAL is populated from the guarded trampoline before patching.
     let forward = unsafe { core::mem::transmute::<usize, Render>(original) };
     // SAFETY: the live renderer object and its native engine are borrowed from
-    // this callback. The firmware constructor owns the engine at +0x5c0.
+    // this callback using the verified backend offsets for this binary.
     unsafe {
         let base = image::base();
-        if (renderer as *const usize).read() == base + RENDER_VTABLE {
-            let engine = ((renderer + ENGINE_OFFSET) as *const usize).read();
-            if engine != 0
-                && (engine as *const usize).read() == base + ENGINE_VTABLE
-                && !RENDER_ACTIVE.swap(true, Acquire)
-            {
-                let state =
-                    (&mut *core::ptr::addr_of_mut!(STATE)).get_or_insert_with(State::default);
-                state.tick(engine);
-                READY.store(true, Release);
-                RENDER_ACTIVE.store(false, Release);
+        if base != 0
+            && let Some(backend) = installed_backend()
+        {
+            let profile = profile_for(backend);
+            if (renderer as *const usize).read() == base + profile.render_vtable {
+                let engine = ((renderer + profile.engine_offset) as *const usize).read();
+                if engine != 0
+                    && (engine as *const usize).read() == base + profile.engine_vtable
+                    && !RENDER_ACTIVE.swap(true, Acquire)
+                {
+                    let state =
+                        (&mut *core::ptr::addr_of_mut!(STATE)).get_or_insert_with(State::default);
+                    state.tick(engine, backend);
+                    READY.store(true, Release);
+                    RENDER_ACTIVE.store(false, Release);
+                }
             }
         }
         forward(renderer, block, midi);
@@ -410,7 +541,7 @@ unsafe extern "C" fn render(renderer: usize, block: usize, midi: usize) {
 }
 
 impl State {
-    unsafe fn tick(&mut self, engine: usize) {
+    unsafe fn tick(&mut self, engine: usize, backend: FirmwareBackend) {
         if self.engine != engine {
             // A replacement engine owns different voices. Never call an old pointer.
             *self = Self {
@@ -454,7 +585,7 @@ impl State {
                     };
                     send(engine, key_std, false);
                 }
-                kill_all_voices(engine);
+                kill_all_voices(engine, backend);
             }
             let _ = self.playback.set_mode(EngineMode::Off);
         }
@@ -474,7 +605,7 @@ impl State {
             9 => EngineMode::Bombardino,
             _ => EngineMode::Off,
         };
-        let transport_snapshot = transport_clock::snapshot(engine, image::base());
+        let transport_snapshot = transport_clock::snapshot_for(engine, image::base(), backend);
         let synced = enabled && bpm.is_some() && transport_snapshot.is_some_and(|s| s.playing);
 
         // SAFETY: the only native argument is the live engine from this render.
@@ -606,7 +737,7 @@ impl State {
                 && let Some(key) = self.voice.take()
             {
                 send(engine, key, false);
-                kill_all_voices(engine);
+                kill_all_voices(engine, backend);
             }
             if mode == EngineMode::Arp {
                 let pattern_idx = PATTERN.load(Acquire) % Pattern::ALL.len();
@@ -720,7 +851,7 @@ impl State {
                 && let Some(key) = self.voice.take()
             {
                 send(engine, key, false);
-                kill_all_voices(engine);
+                kill_all_voices(engine, backend);
             }
         }
     }
@@ -901,5 +1032,79 @@ mod tests {
         panic();
         assert_eq!(active_sample_pad(), None);
         assert_eq!(active_sample_note(), 36);
+    }
+
+    #[test]
+    fn verify_profile_accepts_complete_profile_and_rejects_mismatches() {
+        use std::collections::HashMap;
+
+        for (backend, alt_backend) in [
+            (FirmwareBackend::Fw13, FirmwareBackend::Fw14),
+            (FirmwareBackend::Fw14, FirmwareBackend::Fw13),
+        ] {
+            let profile = profile_for(backend);
+            let base = 0x2000_0000usize;
+            let mut u32_map = HashMap::new();
+            let mut ptr_map = HashMap::new();
+
+            ptr_map.insert(
+                base + profile.render_vtable + profile.render_vtable_slot * 8,
+                base + profile.render_offset,
+            );
+            for (i, word) in profile.render_sig.iter().enumerate() {
+                u32_map.insert(base + profile.render_offset + i * 4, *word);
+            }
+            for (i, word) in profile.dispatch_tail_sig.iter().enumerate() {
+                u32_map.insert(base + profile.dispatch_offset + 4 + i * 4, *word);
+            }
+            for (i, word) in profile.pitch_tail_sig.iter().enumerate() {
+                u32_map.insert(base + profile.pitch_offset + 4 + i * 4, *word);
+            }
+            for (i, word) in profile.kill_sig.iter().enumerate() {
+                u32_map.insert(base + profile.kill_all_voices + i * 4, *word);
+            }
+
+            assert!(verify_profile_with(
+                base,
+                backend,
+                |addr| u32_map.get(&addr).copied(),
+                |addr| ptr_map.get(&addr).copied(),
+            ));
+            assert!(!verify_profile_with(
+                0,
+                backend,
+                |addr| u32_map.get(&addr).copied(),
+                |addr| ptr_map.get(&addr).copied(),
+            ));
+            assert!(!verify_profile_with(
+                base,
+                alt_backend,
+                |addr| u32_map.get(&addr).copied(),
+                |addr| ptr_map.get(&addr).copied(),
+            ));
+
+            // Mutate kill_all_voices prologue -> fail-closed.
+            let mut bad_kill = u32_map.clone();
+            bad_kill.insert(base + profile.kill_all_voices + 8, 0xd503_201f);
+            assert!(!verify_profile_with(
+                base,
+                backend,
+                |addr| bad_kill.get(&addr).copied(),
+                |addr| ptr_map.get(&addr).copied(),
+            ));
+
+            // Mutate render_vtable slot -> fail-closed.
+            let mut bad_ptr = ptr_map.clone();
+            bad_ptr.insert(
+                base + profile.render_vtable + profile.render_vtable_slot * 8,
+                base + profile.render_offset + 4,
+            );
+            assert!(!verify_profile_with(
+                base,
+                backend,
+                |addr| u32_map.get(&addr).copied(),
+                |addr| bad_ptr.get(&addr).copied(),
+            ));
+        }
     }
 }

@@ -7,24 +7,8 @@
 
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use crate::firmware;
 use crate::image::{self, TextBox};
-
-/// `setColour(uint32_t)`.
-const SET_COLOUR: usize = 0x102_d5e0;
-/// `fillRect(int, int, int, int)`.
-const FILL_RECT: usize = 0x102_e000;
-/// `String(const char *)`.
-const STRING_FROM_C: usize = 0x0f5_35c0;
-/// `Font(int, float)`.
-const FONT: usize = 0x108_2810;
-/// `setFont(const Font &)`.
-const SET_FONT: usize = 0x102_dca0;
-/// `drawText(const String &, int, int, int, int, int, int, float)`.
-const DRAW_TEXT: usize = 0x108_17b0;
-/// `Font::~Font()`.
-const FONT_DROP: usize = 0x107_0d60;
-/// `String::~String()`.
-const STRING_DROP: usize = 0x0f0_a290;
 
 /// A live `Graphics` object the app is painting with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,8 +62,11 @@ impl Graphics {
 /// # Safety
 /// The graphics object must be live on the UI thread and the firmware initialized.
 pub unsafe fn colour(graphics: usize, value: u32) {
+    let Some(offsets) = firmware::active_offsets() else {
+        return;
+    };
     // SAFETY: `graphics` is the app's object and the offset its own call.
-    unsafe { image::void_of_colour(image::base() + SET_COLOUR, graphics, value) };
+    unsafe { image::void_of_colour(image::base() + offsets.set_colour, graphics, value) };
 }
 
 /// Fill a rectangle in the current colour.
@@ -87,8 +74,20 @@ pub unsafe fn colour(graphics: usize, value: u32) {
 /// # Safety
 /// The graphics object must be live on the UI thread and the firmware initialized.
 pub unsafe fn rect(graphics: usize, x: i32, y: i32, width: i32, height: i32) {
+    let Some(offsets) = firmware::active_offsets() else {
+        return;
+    };
     // SAFETY: as above.
-    unsafe { image::void_of_five(image::base() + FILL_RECT, graphics, x, y, width, height) };
+    unsafe {
+        image::void_of_five(
+            image::base() + offsets.fill_rect,
+            graphics,
+            x,
+            y,
+            width,
+            height,
+        );
+    }
 }
 
 /// Draw one line of text in the current colour.
@@ -104,6 +103,9 @@ pub unsafe fn text(
     height: i32,
     size: f32,
 ) {
+    let Some(offsets) = firmware::active_offsets() else {
+        return;
+    };
     let mut bytes = [0_u8; 96];
     let mut take = line.len().min(bytes.len() - 1);
     while !line.is_char_boundary(take) {
@@ -117,16 +119,18 @@ pub unsafe fn text(
     // calls below, which is how the app builds them.
     unsafe {
         image::string_from_c(
-            base + STRING_FROM_C,
+            base + offsets.string_from_c,
             string_word.as_mut_ptr() as usize,
             bytes.as_ptr() as usize,
         );
-        let font_fn: unsafe extern "C" fn(usize, i32, f32) = core::mem::transmute(base + FONT);
+        let font_fn: unsafe extern "C" fn(usize, i32, f32) =
+            core::mem::transmute(base + offsets.font);
         font_fn(font.as_mut_ptr() as usize, 0, size);
-        let set_font: unsafe extern "C" fn(usize, usize) = core::mem::transmute(base + SET_FONT);
+        let set_font: unsafe extern "C" fn(usize, usize) =
+            core::mem::transmute(base + offsets.set_font);
         set_font(graphics, font.as_ptr() as usize);
         image::void_of_eight(
-            base + DRAW_TEXT,
+            base + offsets.draw_text,
             graphics,
             string_word.as_ptr() as usize,
             TextBox {
@@ -139,9 +143,10 @@ pub unsafe fn text(
                 opacity: 0.7,
             },
         );
-        let drop_font: unsafe extern "C" fn(usize) = core::mem::transmute(base + FONT_DROP);
+        let drop_font: unsafe extern "C" fn(usize) = core::mem::transmute(base + offsets.font_drop);
         drop_font(font.as_mut_ptr() as usize);
-        let drop_string: unsafe extern "C" fn(usize) = core::mem::transmute(base + STRING_DROP);
+        let drop_string: unsafe extern "C" fn(usize) =
+            core::mem::transmute(base + offsets.string_drop);
         drop_string(string_word.as_mut_ptr() as usize);
     }
 }

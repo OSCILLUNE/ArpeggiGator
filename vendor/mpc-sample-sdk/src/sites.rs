@@ -14,9 +14,10 @@ use crate::event::{
     self, ButtonEvent, ButtonFlow, CcEvent, CcFlow, EncoderEvent, EncoderFlow, NoteFlow,
     NoteInterceptor, PadAction, PadEvent, PadFlow, PaintEvent, SurfaceEvent, SurfaceFlow,
 };
+use crate::firmware::{self, FirmwareBackend};
 use crate::hook;
 use crate::image;
-use crate::loader::with_mod;
+use crate::loader::{with_mod, with_mod_input};
 use crate::midi::{self, NoteEvent};
 use crate::platform::{control, extract, page, sample, writer};
 
@@ -57,13 +58,29 @@ unsafe fn original<T: Copy>(index: usize) -> Option<T> {
     (address != 0).then(|| unsafe { core::mem::transmute_copy::<usize, T>(&address) })
 }
 
-/// Install every site and return whether any of them took.
+/// Install every site for the authenticated firmware backend, failing closed
+/// unless all required hooks and the paint vtable slot are prepared.
 ///
 /// # Safety
 /// `base` must be the verified firmware image. Run once before app threads start.
+#[must_use]
 pub unsafe fn install(base: usize) -> bool {
+    let Some(backend) = firmware::active_backend() else {
+        return false;
+    };
+    // SAFETY: caller upholds the verified image and single startup call contract.
+    unsafe { install_for(backend, base) }
+}
+
+/// Install every site for `backend` and return whether all hooks committed.
+///
+/// # Safety
+/// `base` must be the verified firmware image matching `backend`. Run once
+/// before app threads start.
+pub(crate) unsafe fn install_for(backend: FirmwareBackend, base: usize) -> bool {
+    let sites = table_for(backend);
     let mut installed = 0;
-    for (index, site) in table().iter().enumerate() {
+    for (index, site) in sites.iter().enumerate() {
         // SAFETY: every offset is from the tested image and every handler has
         // the site's signature.  This only prepares the trampoline; the site
         // stays untouched until `hook::commit`.
@@ -77,17 +94,31 @@ pub unsafe fn install(base: usize) -> bool {
         }
         installed += usize::from(trampoline.is_some());
     }
-    if installed == 0 {
+    if installed != sites.len() {
         hook::abort();
-        return false;
-    }
-    // Seal the code pages first, then publish every branch.  A failure here
-    // restores any site already patched and leaves the app unmodified.
-    let committed = hook::commit();
-    if !committed && !hook::touched() {
-        // SAFETY: no branch is live, so the trampoline table is not observable.
+        // SAFETY: no branch was published, so clearing ORIGINALS is unobservable.
         unsafe { core::ptr::addr_of_mut!(ORIGINALS).write([0; 18]) };
         return false;
+    }
+    let Some(paint_guard) = install_paint(backend, base) else {
+        hook::abort();
+        // SAFETY: no branch was published and paint vtable was not modified.
+        unsafe { core::ptr::addr_of_mut!(ORIGINALS).write([0; 18]) };
+        return false;
+    };
+    // Seal the code pages first, then publish every branch.  A failure here
+    // restores any site already patched and attempts to restore the paint slot.
+    let committed = hook::commit();
+    if !committed {
+        let paint_restored = paint_guard.restore();
+        if !hook::touched() && paint_restored {
+            // SAFETY: no branch or vtable slot remains live.
+            unsafe {
+                core::ptr::addr_of_mut!(ORIGINALS).write([0; 18]);
+                ORIGINAL_PAINT = None;
+            }
+            return false;
+        }
     }
     // A rollback failure can leave a branch live even though installation
     // reports failure.  Its handler still forwards through ORIGINALS, so finish
@@ -108,83 +139,83 @@ pub unsafe fn install(base: usize) -> bool {
         );
         control::record(original::<usize>(15).unwrap_or(0));
     }
-    install_paint(base);
     committed
 }
 
-/// The site table, in install order.
-fn table() -> [Site; 18] {
+/// The site table for `backend`, in install order.
+fn table_for(backend: FirmwareBackend) -> [Site; 18] {
+    let offsets = firmware::offsets_for(backend).hooks;
     [
         Site {
-            offset: 0x0154_5a50,
+            offset: offsets[0],
             handler: sixteen_ctor as *const (),
         },
         Site {
-            offset: 0x0214_72f0,
+            offset: offsets[1],
             handler: sixteen_proc as *const (),
         },
         Site {
-            offset: 0x0140_dbc0,
+            offset: offsets[2],
             handler: data as *const (),
         },
         Site {
-            offset: 0x01e2_7360,
+            offset: offsets[3],
             handler: note_on as *const (),
         },
         Site {
-            offset: 0x023a_ff60,
+            offset: offsets[4],
             handler: surface as *const (),
         },
         Site {
-            offset: 0x01e2_70d0,
+            offset: offsets[5],
             handler: note_off as *const (),
         },
         Site {
-            offset: 0x0159_f230,
+            offset: offsets[6],
             handler: cc as *const (),
         },
         Site {
-            offset: 0x027e_4400,
+            offset: offsets[7],
             handler: pitch as *const (),
         },
         Site {
-            offset: 0x0159_f2f0,
+            offset: offsets[8],
             handler: buttons as *const (),
         },
         Site {
-            offset: 0x0114_9880,
+            offset: offsets[9],
             handler: repaint as *const (),
         },
         Site {
-            offset: 0x00f5_35c0,
+            offset: offsets[10],
             handler: str_assign as *const (),
         },
         Site {
-            offset: 0x0143_ed40,
+            offset: offsets[11],
             handler: extract::ctor_entry as *const (),
         },
         Site {
-            offset: 0x0143_f0b0,
+            offset: offsets[12],
             handler: extract::exec_entry as *const (),
         },
         Site {
-            offset: 0x01d8_aff0,
+            offset: offsets[13],
             handler: writer_entry as *const (),
         },
         Site {
-            offset: 0x0211_b090,
+            offset: offsets[14],
             handler: note as *const (),
         },
         Site {
-            offset: 0x0196_8020,
+            offset: offsets[15],
             handler: control_entry as *const (),
         },
         Site {
-            offset: 0x01df_3330,
+            offset: offsets[16],
             handler: sample_service_ctor as *const (),
         },
         Site {
-            offset: 0x0159_f910,
+            offset: offsets[17],
             handler: lighting as *const (),
         },
     ]
@@ -283,7 +314,7 @@ unsafe extern "C" fn sixteen_proc(app: usize, index: i32, out: usize) {
 /// The app calls this with its own surface and delta.
 unsafe extern "C" fn data(surface: usize, delta: i32) {
     let event = EncoderEvent { surface, delta };
-    let flow = with_mod(|module| module.on_encoder(event)).unwrap_or(EncoderFlow::Forward);
+    let flow = with_mod_input(|module| module.on_encoder(event)).unwrap_or(EncoderFlow::Forward);
     if flow == EncoderFlow::Forward {
         // SAFETY: the original is the app's own handler.
         unsafe {
@@ -349,7 +380,7 @@ unsafe extern "C" fn note_on(
         properties,
         velocity,
     };
-    let flow = with_mod(|module| module.on_pad(event)).unwrap_or(PadFlow::Forward);
+    let flow = with_mod_input(|module| module.on_pad(event)).unwrap_or(PadFlow::Forward);
     if flow == PadFlow::Forward {
         // SAFETY: the original is the app's own handler.
         unsafe {
@@ -406,7 +437,7 @@ unsafe extern "C" fn note_off(input: usize, source: i32, pad: i32) {
         properties: 0,
         velocity: 0.0,
     };
-    let flow = with_mod(|module| module.on_pad(event)).unwrap_or(PadFlow::Forward);
+    let flow = with_mod_input(|module| module.on_pad(event)).unwrap_or(PadFlow::Forward);
     if flow == PadFlow::Forward {
         // SAFETY: the original is the app's own handler.
         unsafe {
@@ -436,7 +467,7 @@ unsafe extern "C" fn cc(event: usize, raw: u32, low: f32, range: f32) {
         low,
         range,
     };
-    let flow = with_mod(|module| module.on_cc(message)).unwrap_or(CcFlow::Forward);
+    let flow = with_mod_input(|module| module.on_cc(message)).unwrap_or(CcFlow::Forward);
     if flow == CcFlow::Forward {
         // SAFETY: the original is the app's own handler.
         unsafe {
@@ -465,6 +496,11 @@ unsafe extern "C" fn pitch(app: usize, a: u64, b: u64, applied: i32) {
     }
 }
 
+#[inline]
+const fn button_is_pressed(value: u32) -> bool {
+    value != 0
+}
+
 /// A button: let the mod decide, then forward.
 ///
 /// # Safety
@@ -483,7 +519,9 @@ unsafe extern "C" fn buttons(event: usize) -> i32 {
         // SAFETY: and its value at +9.
         u32::from(unsafe { *(event as *const u8).add(9) })
     };
-    let pressed = value == event::button::PRESSED;
+    // Match native firmware (`cmp w1, #0; cset w1, ne`): any non-zero byte
+    // at +9 is a press; only 0 is a release.
+    let pressed = button_is_pressed(value);
     // The event's first word is its context; `+0x10` there is the surface.
     let surface = if event == 0 {
         0
@@ -507,7 +545,7 @@ unsafe extern "C" fn buttons(event: usize) -> i32 {
         erase: event::erase(),
         surface,
     };
-    let flow = with_mod(|module| module.on_button(message)).unwrap_or(ButtonFlow::Forward);
+    let flow = with_mod_input(|module| module.on_button(message)).unwrap_or(ButtonFlow::Forward);
     // Track the hold state after the mod has seen the event, so it sees the
     // state that was in effect when the key was pressed.
     if code == event::button::SHIFT {
@@ -690,43 +728,80 @@ fn choose_note_flow(
         .unwrap_or_else(|| fallback(message))
 }
 
-/// Install the page paint over the app's vtable slot.
-fn install_paint(base: usize) -> bool {
-    let address = base + 0x6e2_12a0;
+struct PaintSlotGuard {
+    slot: *mut usize,
+    page: usize,
+    span: usize,
+    original: usize,
+}
+
+impl PaintSlotGuard {
+    fn restore(&self) -> bool {
+        // SAFETY: `self.page..self.page + self.span` is the vtable page just unlocked during install.
+        let unlocked = unsafe {
+            libc::mprotect(
+                self.page as *mut libc::c_void,
+                self.span,
+                libc::PROT_READ | libc::PROT_WRITE,
+            )
+        } == 0;
+        if !unlocked {
+            return false;
+        }
+        // SAFETY: the page is writable now and `slot` points to slot 27.
+        unsafe {
+            *self.slot = self.original;
+            libc::mprotect(self.page as *mut libc::c_void, self.span, libc::PROT_READ);
+        }
+        image::read_pointer(self.slot as usize) == Some(self.original)
+    }
+}
+
+/// Install the page paint over the app's vtable slot after checking the target anchor.
+fn install_paint(backend: FirmwareBackend, base: usize) -> Option<PaintSlotGuard> {
+    let offsets = firmware::offsets_for(backend);
+    let address = base.checked_add(offsets.sample_page_vtable)?;
     // SAFETY: the pointer is only compared, never dereferenced.
     if unsafe { !image::mapped(address as *const u8) } {
-        return false;
+        return None;
     }
-    // SAFETY: the address is inside the app's screen vtable.
-    let slot = unsafe { (address as *mut usize).add(27) };
-    // SAFETY: see above.
-    let original = unsafe { *slot };
-    if original == 0 {
-        return false;
+    let slot_address = address.checked_add(27 * size_of::<usize>())?;
+    let original = image::read_pointer(slot_address)?;
+    if original != base.checked_add(offsets.sample_page_paint_slot27)? {
+        return None;
     }
     // SAFETY: the original is the app's own paint.
     unsafe {
         ORIGINAL_PAINT =
             core::mem::transmute::<usize, Option<unsafe extern "C" fn(usize, usize)>>(original);
     }
-    let page = address & !0xfff;
+    let page = slot_address & !0xfff;
+    let span = ((slot_address + size_of::<usize>() - 1) & !0xfff) - page + 0x1000;
     // SAFETY: the page is inside the app's image.
     let unlocked = unsafe {
         libc::mprotect(
             page as *mut libc::c_void,
-            0x1000,
+            span,
             libc::PROT_READ | libc::PROT_WRITE,
         )
     } == 0;
     if !unlocked {
-        return false;
+        // SAFETY: slot was not modified.
+        unsafe { ORIGINAL_PAINT = None };
+        return None;
     }
+    let slot = slot_address as *mut usize;
     // SAFETY: the page is writable now.
     unsafe {
         *slot = page_paint as *const () as usize;
-        libc::mprotect(page as *mut libc::c_void, 0x1000, libc::PROT_READ);
+        libc::mprotect(page as *mut libc::c_void, span, libc::PROT_READ);
     }
-    true
+    Some(PaintSlotGuard {
+        slot,
+        page,
+        span,
+        original,
+    })
 }
 
 /// Displaced native dispatcher and pitch setter, when both hooks are installed.
@@ -848,15 +923,17 @@ pub unsafe fn send_note_off(input: usize, source: i32, pad: i32) {
 #[cfg(test)]
 mod tests {
     use super::{
-        CURRENT_PHYSICAL_PAD, PhysicalPadScope, choose_note_flow, notes_ready,
-        remember_physical_pitch, table,
+        CURRENT_PHYSICAL_PAD, FirmwareBackend, PhysicalPadScope, choose_note_flow, install,
+        install_for, notes_ready, remember_physical_pitch, table_for,
     };
     use crate::{NoteEvent, NoteFlow};
 
+    #[allow(clippy::unnecessary_wraps)]
     fn consume(_event: &mut NoteEvent<'_>) -> Option<NoteFlow> {
         Some(NoteFlow::Consume)
     }
 
+    #[allow(clippy::unnecessary_wraps)]
     fn ignore(_event: &mut NoteEvent<'_>) -> Option<NoteFlow> {
         None
     }
@@ -927,7 +1004,20 @@ mod tests {
 
     #[test]
     fn the_table_has_one_entry_per_site() {
-        assert_eq!(table().len(), 18);
+        assert_eq!(table_for(FirmwareBackend::Fw13).len(), 18);
+        assert_eq!(table_for(FirmwareBackend::Fw14).len(), 18);
         assert!(!notes_ready());
+        // Without an authenticated backend or valid base, install fails closed.
+        // SAFETY: base 0 is rejected before touching any memory.
+        assert!(!unsafe { install(0) });
+        // SAFETY: base 0 is rejected before touching any memory.
+        assert!(!unsafe { install_for(FirmwareBackend::Fw14, 0) });
+    }
+
+    #[test]
+    fn button_press_decoding_matches_native_non_zero_rule() {
+        assert!(!super::button_is_pressed(0));
+        assert!(super::button_is_pressed(1));
+        assert!(super::button_is_pressed(0x7f));
     }
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ArpeggiGator — User Manual v0.1.1.3 (latest) / v0.0.7.12 (stable) / v0.0.7.4 (legacy)</title>
+<title>ArpeggiGator — User Manual v0.1.2.1 (latest) / v0.1.1.3 / v0.0.7.12</title>
 <style>
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;max-width:1040px;margin:0 auto;padding:24px;color:#1a1a1a;line-height:1.55}
 h1{color:#1f3a5f}h2{color:#1f3a5f;border-bottom:2px solid #1f3a5f;padding-bottom:6px;margin-top:34px}h3{color:#333}
@@ -15,40 +15,51 @@ a{color:#1f5f99}.badge{background:#eef3f8;padding:4px 8px;border-radius:4px;font
 </head>
 <body>
 <h1>ArpeggiGator 🐊 — User Manual</h1>
-<p><strong>BETA SOFTWARE — use at your own risk.</strong> Tested on firmware 1.3.0.12 in the emulator and confirmed on physical MPC Sample hardware.</p>
+<p><strong>BETA SOFTWARE — use at your own risk.</strong> Universal dual-firmware build verified on <strong>1.4.0.8</strong> and <strong>1.3.0.12</strong> in both QA emulators and confirmed on physical AKAI MPC Sample hardware.</p>
 <div class="compat-notice" role="note" style="border-left:4px solid #b45309;background:#fffbeb;padding:12px 16px;margin:16px 0">
  <p><strong>⚠️ Compatibility — read before you insert the card</strong></p>
- <p><strong>VERSIONS:</strong> <strong><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3">v0.1.1.3</a></strong> is the <strong>latest / default</strong> version (new engine set, 201/201 unit tests passed in both feature modes). <strong><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12">v0.0.7.12</a></strong> is the <strong>stable</strong> version (116/116 unit tests passed in both feature modes). <strong><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.4">v0.0.7.4</a></strong> is the <strong>legacy</strong> version; its artifacts and hashes are unchanged from the published release.</p>
- <p><strong>TESTED:</strong> The 0.0.7.x line was developed and tested in the virtual MPC Sample emulator (QA/DEV) and confirmed on physical AKAI MPC Sample hardware, on <strong>firmware 1.3.0.12</strong> (guard <code>44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f</code>). The 0.0.7.x package ships a <code>native-audio</code> build targeted at firmware 1.3.0.12 with hook-signature verification. Emulator audio (<code>MPC_MOD_FEATURES=emulator-audio</code>) was used only in experimental phases; the release build uses native audio and is firmware-guarded. Builds for 0.1.1.3 and 0.0.7.12 were separately verified against their SHA-256 digests and unit-test results; not verified on physical hardware today.</p>
- <p><strong>NOT TESTED:</strong> <strong>No other firmware version</strong>, <strong>no other MPC model</strong>, and <strong>no other operating system or environment</strong> has been tested. Compatibility outside the tested emulator + firmware 1.3.0.12 combination is <strong>unknown and unverified</strong>.</p>
-  <p>KNOWN ISSUE (emulator only): In the virtual MPC Sample emulator, the LCD animation may appear to refresh only when a note or sample fires. Pressing and releasing SHIFT forces an immediate repaint.</p>
- <p><strong>BEFORE YOU INSERT THE CARD:</strong> make a complete backup of your <strong>entire original SD card</strong> and <strong>all your projects</strong> to a computer. Verify the backup, then install. If the card already has an <code>autorun/</code> folder, back it up and remove it first — do not merge.</p>
+ <p><strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong></p>
+ <p><strong>VERSIONS:</strong> <strong><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.2.1">v0.1.2.1</a></strong> is the <strong>latest / default</strong> universal dual-firmware release (<code>1.4.0.8</code> + <code>1.3.0.12</code>, 205/205 unit tests via <code>cargo test --all-targets --locked</code>, 114+1 SDK tests, 20/20 package verifier checks). <strong><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3">v0.1.1.3</a></strong> is the <strong>previous</strong> nine-engine release (<strong>1.3.0.12 only</strong>, 201/201 unit tests). <strong><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12">v0.0.7.12</a></strong> is the <strong>stable</strong> 0.0.7.x build (<strong>1.3.0.12 only</strong>, 116/116 unit tests).</p>
+ <p><strong>TESTED:</strong> <strong>v0.1.2.1</strong> was developed and verified in BOTH virtual MPC Sample QA emulators on <strong>firmware 1.4.0.8</strong> (guard <code>2b1ce171e951c90bf08cf375d7db9065f1782745b07a436bb2d22fdaabba0af0</code>) and <strong>firmware 1.3.0.12</strong> (guard <code>44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f</code>) — including 130x automated test passes, 30 fps LCD animation, native audio and 5 min stability — and confirmed working on physical AKAI MPC Sample hardware. It ships a single <code>native-audio</code> package with <code>autorun/pads-off.sh</code> and temporary systemd <code>ExecStopPost=-/run/arpeggigator-pads-off.sh</code> cleanup strictly under volatile <code>/run</code>.</p>
+ <p><strong>NOT TESTED:</strong> <strong>No other firmware version</strong> besides <code>1.4.0.8</code> and <code>1.3.0.12</code>, <strong>no other MPC model</strong>, and <strong>no other operating system or environment</strong> has been tested. Compatibility outside the tested <code>1.4.0.8</code> / <code>1.3.0.12</code> MPC Sample + emulator environments is <strong>unknown and unverified</strong>.</p>
+ <p><strong>KNOWN ISSUE (v0.1.1.3 emulator only):</strong> In the virtual MPC Sample emulator on v0.1.1.3, the LCD animation could appear to refresh only when a note or sample fired unless SHIFT was pressed. <strong>v0.1.2.1</strong> resolves 1.4.0.8 frame pacing and repaint handling (25 ms cadence, diagnostic ticks moved out of <code>on_paint</code>, non-blocking <code>WouldBlock</code> input).</p>
+ <p><strong>BEFORE YOU INSERT THE CARD:</strong> make a complete backup of your <strong>entire original SD card</strong> and <strong>all your projects</strong> (preserving <code>MPC-Sample/</code>) to a computer. Verify the backup, then install. If the card already has <code>autorun/</code> or a root <code>autorun.sh</code>, back them up and remove them first — do not merge.</p>
  <p>This is <strong>BETA software</strong>, unofficial and provided <strong>“AS IS”</strong>, entirely at your own risk.</p>
 </div>
-<p><span class="badge">v0.1.1.3 — latest / default</span> <span class="badge">v0.0.7.12 — stable</span> <span class="badge">v0.0.7.4 — legacy</span></p>
-<p>Full-text manual: <a href="USERS-MANUAL-0.1.1.3.md">USERS-MANUAL-0.1.1.3.md</a>(latest / default). Legacy manual: <a href="USERS-MANUAL-0.0.7.4.md">USERS-MANUAL-0.0.7.4.md</a>(ARCHIVED). Archived manuals: <a href="USERS-MANUAL-0.0.7.3.md">USERS-MANUAL-0.0.7.3.md</a>and <a href="USERS-MANUAL-0.0.7.2.md">USERS-MANUAL-0.0.7.2.md</a>. The UI description below was carried over from the clean v0.0.6.0 build; section 4 now uses nine fresh DEV LCD-only 160x136 crops from 320x240 frames; no full-text manual for 0.0.7.12 is present in this documentation set. Version 0.0.7.4 restored native pad LEDs after leaving 16 Levels / MUTE on top of the STOP repaint fix.</p>
+<p><span class="badge">v0.1.2.1 — latest / default (1.4.0.8 + 1.3.0.12)</span> <span class="badge">v0.1.1.3 — previous (1.3.0.12 only)</span> <span class="badge">v0.0.7.12 — stable (1.3.0.12 only)</span></p>
+<p>Full-text manual: <a href="https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.2.1.md">USERS-MANUAL-0.1.2.1.md</a> (latest / default). Archived manual: <a href="https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md">USERS-MANUAL-0.1.1.3.md</a> (1.3.0.12 only). Full release history is in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+
+<h2>0. Installation (1.4.0.8 Developer Mode &amp; 1.3.0.12)</h2>
+<ol>
+<li>Back up your entire original SD card and all projects; keep your existing <code>MPC-Sample/</code> folder intact. Remove any previous <code>autorun/</code> folder and root <code>autorun.sh</code> after backing them up — never merge mods.</li>
+<li>Download <code>arpeggigator-v0.1.2.1.zip</code> (not <code>arpeggigator-v0.1.2.1-lab.so</code>, which is for emulator / QA-DEV only) and verify its SHA-256.</li>
+<li><strong>Extract ALL 8 ZIP entries directly to the ROOT of the SD card</strong> so both <code>autorun/</code> (containing <code>arpeggigator.so</code>, <code>pads-off.sh</code>, <code>autorun.sh</code>, <code>autorun.json</code>, <code>autorun.check</code>) and the root <code>autorun.sh</code> (plus <code>HANDOFF-BEFORE-CARD-INSERT-0.1.2.1.md</code>) sit at the SD root.</li>
+<li><strong>On firmware 1.4.0.8:</strong> open <strong>MIDI Config</strong> (<code>SHIFT + PAD 8</code>) &rarr; <strong>Dev Enhancements (Beta)</strong> &rarr; enable <strong>Developer Mode</strong> (<code>Custom Plug-In Support</code> may remain <strong>Off</strong>) &rarr; perform a <strong>full reboot</strong> with the card inserted &rarr; accept the prompt to run <code>autorun.sh</code> (<strong>Yes</strong>).</li>
+<li><strong>On firmware 1.3.0.12:</strong> insert the card and power on — <code>autorun/</code> loads automatically.</li>
+<li>Open <strong>Sample &rarr; 16 Levels</strong> and hold <strong>SHIFT</strong>: B2 shows <code>v0.1.2.1</code> and B3 shows <code>FW 1.3.0.12</code> or <code>FW 1.4.0.8</code>.</li>
+</ol>
 
 <h2>1. Interface tree</h2>
 <pre>
-MPC Sample (firmware)
+MPC Sample (firmware 1.4.0.8 / 1.3.0.12)
 └── SAMPLE screen
     └── 16 LEVELS
         └── [SHIFT held OR engine enabled] → ArpeggiGator overlay
             ├── left: animation (a different gator for each mode)
             ├── top right: MODE + parameters + RATE + HOLD
-            └── bottom: B1 / B2 / B3 captions (only while SHIFT is held)
+            └── bottom: B1 / B2 / B3 captions (only while SHIFT is held; Off shows v0.1.2.1 + FW version)
 </pre>
 
 <h2>2. Shortcuts (16 Levels only)</h2>
 <table>
 <tr><th>Button</th><th>Without SHIFT</th><th>With SHIFT</th></tr>
 <tr><td>B1 / SCREEN 1</td><td>—</td><td>Change mode: Off → ARPEGGIATOR → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off</td></tr>
-<tr><td>B2 / SCREEN 2</td><td>—</td><td>Parameter 1 (depends on the mode)</td></tr>
-<tr><td>B3 / SCREEN 3</td><td>—</td><td>Parameter 2 (depends on the mode); CANCEL while the ENGINE LIBRARY menu is open</td></tr>
-<tr><td>DATA / SHIFT+DATA</td><td>turn = RATE (1/16), press = HOLD (ON/OFF)</td><td>Open the ENGINE LIBRARY menu: turn DATA (the gauge) to browse the 10 positions (Off + 9 engines) with cursor 0/9…9/9; press DATA to select (audition-safe, no engine change while browsing); B3 cancels. Title on the left stage is ENGINE LIBRARY; the right panel reads TURN DATA: RATE, 1/16, PUSH DATA: HOLD, HOLD: OFF, SHIFT + DATA: MENU. With SHIFT held the default B2 caption shows v0.1.1.3.</td></tr>
-<tr><td>B3 / SCREEN 3 — CANCEL (ENGINE LIBRARY open)</td><td>—</td><td>B3 (SCREEN 3) closes the ENGINE LIBRARY menu without changing the engine or parameter. ESC is not defined (not verified).</td></tr>
+<tr><td>B2 / SCREEN 2</td><td>—</td><td>Parameter 1 (depends on the mode); in Off shows <code>v0.1.2.1</code></td></tr>
+<tr><td>B3 / SCREEN 3</td><td>—</td><td>Parameter 2 (depends on the mode); in Off shows <code>FW 1.3.0.12</code> or <code>FW 1.4.0.8</code>; CANCEL while ENGINE LIBRARY is open</td></tr>
+<tr><td>DATA / SHIFT+DATA</td><td>turn = RATE (1/16), press = HOLD (ON/OFF)</td><td>Open the ENGINE LIBRARY menu: turn DATA to browse 0/9…9/9 (audition-safe); press DATA to select; B3 cancels.</td></tr>
+<tr><td>B3 / SCREEN 3 — CANCEL (ENGINE LIBRARY open)</td><td>—</td><td>B3 closes the ENGINE LIBRARY menu without changing the engine or parameter.</td></tr>
 <tr><td>16 LEVELS</td><td>enter/exit the view</td><td>does not exit the view</td></tr>
-<tr><td>PAD 1…16</td><td>notes for the engine</td><td>firmware shortcut, not a note</td></tr>
+<tr><td>PAD 1…16</td><td>notes for the engine</td><td>firmware shortcut (<code>SHIFT + PAD 8</code> = MIDI Config), not a note</td></tr>
 <tr><td>STOP</td><td>double press within ≤650 ms = full reset</td><td>—</td></tr>
 <tr><td>PLAY</td><td>the mod only reads the firmware transport</td><td>—</td></tr>
 </table>
@@ -67,51 +78,61 @@ MPC Sample (firmware)
 <tr><td>BOMBARDINO</td><td>TAXI → CLIMB → CRUISE → AFTERBR</td><td>GLIDE → BANK → LOOP → PULLUP</td></tr>
 </table>
 
-<h2>4. Modes — LCD captures (160x136)</h2>
-<p>All nine images below are fresh <strong>DEV captures</strong> of build 0.1.1.3: LCD-only crops, 160x136 pixels each, taken from the DEV panel as 320x240 full frames. Every crop has a matching 320x240 full frame <code>full_&lt;slug&gt;_0113.png</code>. The older 1200x650 screenshots and the earlier LCD crops stay on disk as archived files and are not used as current LCD views.</p>
+<h2>4. Dual-Firmware Verification &amp; Modes</h2>
+<p>First, side-by-side QA captures from <strong>v0.1.2.1</strong> verifying runtime firmware detection and <code>SHIFT + B2/B3</code> readout across both <strong>1.3.0.12</strong> and <strong>1.4.0.8</strong>:</p>
+<table>
+<tr><th>v0.1.2.1 on Firmware 1.3.0.12</th><th>v0.1.2.1 on Firmware 1.4.0.8</th></tr>
+<tr>
+<td><figure><img src="screens/qa13-v0.1.2.1-shift-fw13.png" alt="v0.1.2.1 firmware 1.3.0.12 SHIFT readout"><figcaption>QA 1.3.0.12 — B2 shows <code>v0.1.2.1</code>, B3 shows <code>FW 1.3.0.12</code></figcaption></figure></td>
+<td><figure><img src="screens/qa14-v0.1.2.1-shift-fw14.png" alt="v0.1.2.1 firmware 1.4.0.8 SHIFT readout"><figcaption>QA 1.4.0.8 — B2 shows <code>v0.1.2.1</code>, B3 shows <code>FW 1.4.0.8</code></figcaption></figure></td>
+</tr>
+<tr>
+<td><figure><img src="screens/qa13-v0.1.2.1-orbitator-shift.png" alt="v0.1.2.1 ORBITATOR on 1.3.0.12"><figcaption>QA 1.3.0.12 — ORBITATOR</figcaption></figure></td>
+<td><figure><img src="screens/qa14-v0.1.2.1-orbitator-shift.png" alt="v0.1.2.1 ORBITATOR on 1.4.0.8"><figcaption>QA 1.4.0.8 — ORBITATOR</figcaption></figure></td>
+</tr>
+</table>
 
 <h3>4.1 ARPEGGIATOR — Arpeggiates held pads in the selected pattern and octave spread, ignoring empty hands.</h3>
-<p><code>MODE: ARPEGGIATOR</code>, pattern and <code>+N</code>. The arpeggiator replays the pads held in its buffer in the order selected by B2: UP → DOWN → UP/DOWN → DOWN/UP → CONVERGE → DIVERGE → RANDOM → PLAYED. B3 adds +0 → +1 → +2 → +3 copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR) instead of replacing the whole buffer; the green gator animates over the pad-pattern background.</p>
-<figure><img src="screens/lcd_arp_0113.png" alt="ARPEGGIATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>ARPEGGIATOR — LCD 160x136 cropped from full_arp_0113.png (320x240, DEV, mode=1)</figcaption></figure>
+<p><code>MODE: ARPEGGIATOR</code>, pattern and <code>+N</code>. Replays held pads in the order selected by B2 (UP → DOWN → UP/DOWN → DOWN/UP → CONVERGE → DIVERGE → RANDOM → PLAYED); B3 adds +0…+3 copies of the lowest pad. With HOLD on, tapping a pad toggles that pad bit (XOR).</p>
+<figure><img src="screens/lcd_arp_0113.png" alt="ARPEGGIATOR LCD 160x136"><figcaption>ARPEGGIATOR — LCD 160x136 (mode=1)</figcaption></figure>
 
 <h3>4.2 MELODY — Plays a fixed phrase from one root pad with bar-length/variant step offsets and rests.</h3>
-<p><code>MODE: MELODY</code>. A single pad becomes a ready-made melodic phrase of 32, 64, 128 or 256 steps (2BAR/4BAR/8BAR/16BAR), with one of nine presets MEL1…MEL9 selecting the phrase. The voice is monophonic: a newly tapped pad steals the voice and re-pitches the phrase; the pink club stage is the backdrop of this module.</p>
-<figure><img src="screens/lcd_melody_0113.png" alt="MELODY LCD 160x136, DEV capture 0.1.1.3"><figcaption>MELODY — LCD 160x136 cropped from full_melody_0113.png (320x240, DEV, mode=2)</figcaption></figure>
+<p><code>MODE: MELODY</code>. A single pad becomes a 32, 64, 128 or 256-step phrase (2BAR/4BAR/8BAR/16BAR) using presets MEL1…MEL9.</p>
+<figure><img src="screens/lcd_melody_0113.png" alt="MELODY LCD 160x136"><figcaption>MELODY — LCD 160x136 (mode=2)</figcaption></figure>
 
 <h3>4.3 MUTATOR — Mutates a held-pad phrase by intensity and optional freeze, changing the notes over time.</h3>
-<p><code>MODE: MUTATOR</code>. The note buffer is mutated once per complete pass of the phrase, so the loop evolves in discrete steps; intensity is SUBTLE → WILD → CHAOS. B3 FRZ OFF ⇄ FRZ ON locks the current variant: later loops play identically until freeze is switched off. The freeze state is shown in the B3 caption and in the mod panel over the cyan lab scene.</p>
-<figure><img src="screens/lcd_mutator_0113.png" alt="MUTATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>MUTATOR — LCD 160x136 cropped from full_mutator_0113.png (320x240, DEV, mode=3)</figcaption></figure>
+<p><code>MODE: MUTATOR</code>. Evolves the note buffer each pass (SUBTLE → WILD → CHAOS); B3 toggles <code>FRZ OFF ⇄ FRZ ON</code> to lock loops identically.</p>
+<figure><img src="screens/lcd_mutator_0113.png" alt="MUTATOR LCD 160x136"><figcaption>MUTATOR — LCD 160x136 (mode=3)</figcaption></figure>
 
 <h3>4.4 ACCORDATOR — Generates chord voicings from fixed interval tables with mood and voicing-style controls.</h3>
-<p><code>MODE: ACCORD</code>. Chord intervals are chosen by the mood WARM/SAD/SPACE/CINEMA; the style STRUM/PULSE/WAVE controls how each chord is articulated. Switching mood or style changes harmony and phrasing without restarting the engine; the amber scene identifies ACCORDATOR.</p>
-<figure><img src="screens/lcd_accordator_0113.png" alt="ACCORDATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>ACCORDATOR — LCD 160x136 cropped from full_accordator_0113.png (320x240, DEV, mode=4)</figcaption></figure>
+<p><code>MODE: ACCORD</code>. Mood sets intervals (WARM/SAD/SPACE/CINEMA); style sets articulation (STRUM/PULSE/WAVE).</p>
+<figure><img src="screens/lcd_accordator_0113.png" alt="ACCORDATOR LCD 160x136"><figcaption>ACCORDATOR — LCD 160x136 (mode=4)</figcaption></figure>
 
 <h3>4.5 ORBITATOR — Granular accelerator: builds scale-based pitch clouds with atmosphere/dynamics shaping.</h3>
-<p><code>MODE: ORBIT</code>. Notes wander across the scale while the atmosphere AMBIENT/SPACE/DARK/RHYTHM shapes the sound; the dynamics CALM/FLOW/WILD set the wandering radius to 7, 14 or 24 semitones. The violet cosmos backdrop illustrates the orbit.</p>
-<figure><img src="screens/lcd_orbitator_0113.png" alt="ORBITATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>ORBITATOR — LCD 160x136 cropped from full_orbitator_0113.png (320x240, DEV, mode=5)</figcaption></figure>
+<p><code>MODE: ORBIT</code>. Notes wander across the scale (AMBIENT/SPACE/DARK/RHYTHM) with wandering radius 7, 14 or 24 semitones (CALM/FLOW/WILD).</p>
+<figure><img src="screens/lcd_orbitator_0113.png" alt="ORBITATOR LCD 160x136"><figcaption>ORBITATOR — LCD 160x136 (mode=5)</figcaption></figure>
 
 <h3>4.6 AUTOKRATOR — Layers two Euclidean voices with rotation and swing for patterned polyrhythm.</h3>
-<p><code>MODE: AUTOKRATOR</code>. Two Euclidean layers run together: voice A plays (5,16)/(3,8), (7,16)/(5,12), (3,8)/(2,5) or (9,16)/(4,7) steps and voice B is transposed +12 semitones. B2 PATTERN: E(5/3) → E(7/5) → E(3/2) → E(9/4); B3 FEEL: STRAIGHT → ROT 1 → ROT 2 → SWING. Entering the mode resets both controls to index 0; changes reach both audio engines and add no extra note. Source: src/v8/autokrator.rs.</p>
-<figure><img src="screens/lcd_autokrator_0113.png" alt="AUTOKRATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>AUTOKRATOR — LCD 160x136 cropped from full_autokrator_0113.png (320x240, DEV, mode=6)</figcaption></figure>
+<p><code>MODE: AUTOKRATOR</code>. B2 PATTERN: E(5/3) → E(7/5) → E(3/2) → E(9/4); B3 FEEL: STRAIGHT → ROT 1 → ROT 2 → SWING.</p>
+<figure><img src="screens/lcd_autokrator_0113.png" alt="AUTOKRATOR LCD 160x136"><figcaption>AUTOKRATOR — LCD 160x136 (mode=6)</figcaption></figure>
 
 <h3>4.7 ROTATOR — Runs phase, stutter, repeat or orbit grooves with depth-controlled pitch bounce.</h3>
-<p><code>MODE: ROTATOR</code>. B2 ORBIT cycles PHASE → STUTTER → REPEAT → ORBIT and changes the orbit motion, speed and direction; B3 DEPTH cycles SHALLOW → MEDIUM → DEEP → CHAOS and changes only the depth. Both controls keep the phrase position, so no step is dropped and the phrase never restarts. The old depth_cue is withdrawn. Source: src/v8/rotator.rs.</p>
-<figure><img src="screens/lcd_rotator_0113.png" alt="ROTATOR LCD 160x136, DEV capture 0.1.1.3"><figcaption>ROTATOR — LCD 160x136 cropped from full_rotator_0113.png (320x240, DEV, mode=7)</figcaption></figure>
+<p><code>MODE: ROTATOR</code>. B2 ORBIT: PHASE → STUTTER → REPEAT → ORBIT; B3 DEPTH: SHALLOW → MEDIUM → DEEP → CHAOS, preserving phrase position.</p>
+<figure><img src="screens/lcd_rotator_0113.png" alt="ROTATOR LCD 160x136"><figcaption>ROTATOR — LCD 160x136 (mode=7)</figcaption></figure>
 
 <h3>4.8 T-REX — Accelerating stomp/chomp sequencer whose danger level adds pitch offsets and panic ratchets.</h3>
-<p><code>MODE: T-REX</code>. B2 CHASE cycles STALK → HUNT → CHASE → FRENZY with base intervals of 12/8/4/2 steps and acceleration 0/1/2/3, so the predator closes in. B3 DANGER cycles LOW → MED → HIGH → EXTREME with pitch offsets -12/0/+7/+19 semitones; the change is audible on the next note without restarting the phrase or adding notes. The rotator depth_cue does not apply here. Source: src/v8/trex.rs.</p>
-<figure><img src="screens/lcd_trex_0113.png" alt="T-REX LCD 160x136, DEV capture 0.1.1.3"><figcaption>T-REX — LCD 160x136 cropped from full_trex_0113.png (320x240, DEV, mode=8)</figcaption></figure>
+<p><code>MODE: T-REX</code>. B2 CHASE: STALK → HUNT → CHASE → FRENZY; B3 DANGER: LOW → MED → HIGH → EXTREME (pitch offsets -12/0/+7/+19, audible immediately).</p>
+<figure><img src="screens/lcd_trex_0113.png" alt="T-REX LCD 160x136"><figcaption>T-REX — LCD 160x136 (mode=8)</figcaption></figure>
 
-<h3>4.9 BOMBARDINO — One-sample 16-step groove with density masks and four fixed pitch phrases; B3 now audible in TAXI.</h3>
-<p><code>MODE: BOMBARDINO</code>, module 9. One sample drives a large alligator mouth at 45 degrees, four-phase propellers every 60 ms, a 40 ms vortex of seven rectangles, smoke and bomb cartoons; HOLD freezes the animation. B2 DENSITY: TAXI → CLIMB → CRUISE → AFTERBR (16-step masks 4/16 on steps 0/4/8/12, 8/16, 12/16, 16/16); B3 MELODY: GLIDE → BANK → LOOP → PULLUP (offsets [0]*16, [3,0,3,0]x4, [5,2,5,2]x4, [7,5,7,5]x4). Defaults are TAXI/GLIDE; the module plays fixed MELODY 2 phrases with no mutation. Source: src/v8/bombardino.rs.</p>
-<figure><img src="screens/lcd_bombardino_0113.png" alt="BOMBARDINO LCD 160x136, DEV capture 0.1.1.3"><figcaption>BOMBARDINO — LCD 160x136 cropped from full_bombardino_0113.png (320x240, DEV, mode=9)</figcaption></figure>
-
+<h3>4.9 BOMBARDINO — One-sample 16-step groove with density masks and four fixed pitch phrases.</h3>
+<p><code>MODE: BOMBARDINO</code>, module 9. B2 DENSITY: TAXI → CLIMB → CRUISE → AFTERBR; B3 MELODY: GLIDE → BANK → LOOP → PULLUP.</p>
+<figure><img src="screens/lcd_bombardino_0113.png" alt="BOMBARDINO LCD 160x136"><figcaption>BOMBARDINO — LCD 160x136 (mode=9)</figcaption></figure>
 
 <h2>5. Procedures</h2>
 <h3>5.1 Swapping samples while playing</h3>
-<p>Set MELODY + HOLD, let the sequence play → go to the Sample tab (music does not stop) → tap pads to change one sample for the whole sequence. New notes use the new sample; a voice that is already sounding is not retuned.</p>
+<p>Set MELODY + HOLD, let the sequence play → go to the Sample tab (music does not stop) → tap pads to change one sample for the whole sequence. New notes use the new sample; a voice already sounding is not retuned.</p>
 <h3>5.2 Freeze in MUTATOR</h3>
-<p>SHIFT + B3 toggles FRZ ON/OFF. It stops buffer mutation — subsequent loops play identically. The state is shown in the B3 caption and in the mod panel.</p>
+<p>SHIFT + B3 toggles FRZ ON/OFF. It stops buffer mutation — subsequent loops play identically.</p>
 <h3>5.3 STOP</h3>
 <p>Double STOP within 650 ms = Off, clear the engines, HOLD, the active sample and the LEDs.</p>
 
@@ -132,32 +153,32 @@ MPC Sample (firmware)
 </div></section>
 <!-- YT-WIDGET:END -->
 <h2>6. Download</h2>
-<p>Three versions are listed: <strong>0.1.1.3</strong> (latest / default), <strong>0.0.7.12</strong> (stable) and <strong>0.0.7.4</strong> (legacy). Each version has exactly two artifacts: the SD-card ZIP, ready to use according to the MPC installation instructions (unzip and copy <code>autorun/</code> to the card), and the emulator library <code>.so</code>, supplied separately for QA/DEV.</p>
+<p><strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong></p>
+<p>Three active versions are listed: <strong>v0.1.2.1</strong> (latest / default), <strong>v0.1.1.3</strong> (previous, 1.3.0.12 only) and <strong>v0.0.7.12</strong> (stable, 1.3.0.12 only). Each version has two artifacts: the SD-card <code>.zip</code> and the emulator library <code>.so</code> supplied separately for QA/DEV.</p>
 
 <table>
-<tr><th>Version</th><th>Artifact (two links per version)</th><th>Purpose</th><th>SHA-256</th></tr>
-<tr><td rowspan="2">0.1.1.3 <span class="badge">latest / default</span></td><td><code>arpeggigator-v0.1.1.3.zip</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3.zip">download arpeggigator-v0.1.1.3.zip</a></td><td>Ready-to-use SD-card package for physical MPC Sample 1.3.0.12; unzip and copy <code>autorun/</code> to the card.</td><td><code>17e24806703a44ebf01475ade039b46fcc6bdc16f25d91a99555e54069b85bfb</code></td></tr>
-<tr><td><code>arpeggigator-v0.1.1.3-lab.so</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3-lab.so">download arpeggigator-v0.1.1.3-lab.so</a></td><td>Emulator / QA-DEV only, supplied separately: <code>python3 lab.py preload …</code>. <strong>This is not an SD-card package.</strong></td><td><code>4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064</code></td></tr>
-<tr><td rowspan="2">0.0.7.12 <span class="badge">stable</span></td><td><code>arpeggigator-v0.0.7.12.zip</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12.zip">download arpeggigator-v0.0.7.12.zip</a></td><td>Ready-to-use SD-card package for physical MPC Sample 1.3.0.12; unzip and copy <code>autorun/</code> to the card.</td><td><code>f43bd10631b4e926138eb3d19819fdaa83b1f97cdf480af027ee83e4b6a56e9f</code></td></tr>
-<tr><td><code>arpeggigator-v0.0.7.12-lab.so</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12-lab.so">download arpeggigator-v0.0.7.12-lab.so</a></td><td>Emulator / QA-DEV only, supplied separately: <code>python3 lab.py preload …</code>. <strong>This is not an SD-card package.</strong></td><td><code>054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c</code></td></tr>
-<tr><td rowspan="2">0.0.7.4 <span class="badge">legacy</span></td><td><code>arpeggigator-v0.0.7.4.zip</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.4/arpeggigator-v0.0.7.4.zip">download arpeggigator-v0.0.7.4.zip (published)</a></td><td>Ready-to-use SD-card package for physical MPC Sample 1.3.0.12; unzip and copy <code>autorun/</code> to the card.</td><td><code>dea08ff69b0db23a0f79e053d40f8acede78801139e5f102cd41464ab7119c97</code></td></tr>
-<tr><td><code>arpeggigator-v0.0.7.4-lab.so</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.4/arpeggigator-v0.0.7.4-lab.so">download arpeggigator-v0.0.7.4-lab.so (published)</a></td><td>Emulator / QA-DEV only, supplied separately: <code>python3 lab.py preload …</code>. <strong>This is not an SD-card package.</strong></td><td><code>60b1cbed5a74def68873fb6ef898946e66619a9ad8198aaf9d9da458375f50ad</code></td></tr>
+<tr><th>Version</th><th>Artifact (two links per version)</th><th>Size</th><th>Purpose</th><th>SHA-256</th></tr>
+<tr><td rowspan="2"><strong>v0.1.2.1</strong> <span class="badge">latest / default</span></td><td><code>arpeggigator-v0.1.2.1.zip</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.2.1/arpeggigator-v0.1.2.1.zip">download arpeggigator-v0.1.2.1.zip</a></td><td>356,598 B</td><td>Universal SD-card package (8 entries) for physical MPC Sample <strong>1.4.0.8</strong> &amp; <strong>1.3.0.12</strong>; extract <strong>all</strong> files to SD root.</td><td><code>8dc93dbb8f487ce78c47e887f5c94a6d733781a03bd53927da1bc063201e31cc</code></td></tr>
+<tr><td><code>arpeggigator-v0.1.2.1-lab.so</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.2.1/arpeggigator-v0.1.2.1-lab.so">download arpeggigator-v0.1.2.1-lab.so</a></td><td>677,512 B</td><td>Emulator / QA-DEV only (1.4.0.8 + 1.3.0.12): <code>python3 lab.py preload …</code>. <strong>This is not an SD-card package.</strong></td><td><code>772910c98267d16c10a94602107585fdda245e8d6cd677e31788f59c21fd69cc</code></td></tr>
+<tr><td rowspan="2">v0.1.1.3 <span class="badge">previous (1.3.0.12 only)</span></td><td><code>arpeggigator-v0.1.1.3.zip</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3.zip">download arpeggigator-v0.1.1.3.zip</a></td><td>352,275 B</td><td>SD-card package for physical MPC Sample <strong>1.3.0.12 only</strong>.</td><td><code>5571902cc63d192ab8ea655c14be49d995465b7c5ebdc42686f95b49643e747d</code></td></tr>
+<tr><td><code>arpeggigator-v0.1.1.3-lab.so</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.1.1.3/arpeggigator-v0.1.1.3-lab.so">download arpeggigator-v0.1.1.3-lab.so</a></td><td>676,448 B</td><td>Emulator / QA-DEV (<strong>1.3.0.12 only</strong>): <code>python3 lab.py preload …</code>. <strong>This is not an SD-card package.</strong></td><td><code>4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064</code></td></tr>
+<tr><td rowspan="2">v0.0.7.12 <span class="badge">stable (1.3.0.12 only)</span></td><td><code>arpeggigator-v0.0.7.12.zip</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12.zip">download arpeggigator-v0.0.7.12.zip</a></td><td>321,572 B</td><td>SD-card package for physical MPC Sample <strong>1.3.0.12 only</strong>.</td><td><code>c066f1214d4acd80473af7229d9a9030491a7461ca0e00f02957dd8395d98e2a</code></td></tr>
+<tr><td><code>arpeggigator-v0.0.7.12-lab.so</code><br><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/download/v0.0.7.12/arpeggigator-v0.0.7.12-lab.so">download arpeggigator-v0.0.7.12-lab.so</a></td><td>611,232 B</td><td>Emulator / QA-DEV (<strong>1.3.0.12 only</strong>): <code>python3 lab.py preload …</code>. <strong>This is not an SD-card package.</strong></td><td><code>054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c</code></td></tr>
 </table>
-<p>Verify the chosen package before inserting the card, for example: <code>shasum -a 256 arpeggigator-v0.1.1.3.zip</code> (or the matching filename for the selected version). Compare the result with the SHA-256 in the table above.</p>
+<p>Verify the chosen package before inserting the card: <code>shasum -a 256 arpeggigator-v0.1.2.1.zip</code>. Compare the digest against the table above.</p>
 
 <h2>7. Version history</h2>
-<p>Release tags: v0.1.1.3 and v0.0.7.12; v0.0.7.4 is documented as published. Full notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+<p>Release tags: <code>v0.1.2.1</code>, <code>v0.1.1.3</code> and <code>v0.0.7.12</code>. Full release notes are in <a href="CHANGELOG.md">CHANGELOG.md</a>. Note: Cargo manifest metadata stays at <code>0.0.7-4</code> while the UI/firmware banner is <code>v0.1.2.1</code>.</p>
 <table>
 <tr><th>Version</th><th>Status</th><th>Summary</th><th>Tag</th></tr>
-<tr><td>0.1.1.3</td><td>latest / default</td><td>BOMBARDINO engine added; approved changes to panel, comet, T-REX and B2 version label; 201/201 unit tests passed with and without <code>native-audio</code>.</td><td><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3">v0.1.1.3</a></td></tr>
-<tr><td>0.0.7.12</td><td>stable</td><td>Verified build of the 0.0.7.x line; 116/116 unit tests passed with and without <code>native-audio</code>; hashes independently confirmed.</td><td><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12">v0.0.7.12</a></td></tr>
-<tr><td>0.0.7.4</td><td>legacy</td><td>Restored native pad LEDs when leaving 16 Levels / MUTE; STOP repaint fix; artifacts and hashes unchanged from the published release.</td><td><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.4">v0.0.7.4 (published)</a></td></tr>
+<tr><td>v0.1.2.1</td><td>latest / default</td><td>Universal dual-firmware package (<strong>1.4.0.8 + 1.3.0.12</strong>), one <code>.zip</code> + one <code>.so</code>, <code>SHIFT+B3</code> firmware readout, 1.4 root <code>autorun.sh</code> + <code>autorun/</code>, <code>pads-off.sh</code> + <code>ExecStopPost</code> cleanup; 205/205 unit tests (<code>--locked</code>), 114+1 SDK tests, 20/20 verifier checks; verified in QA 1.3 + 1.4 and on physical hardware.</td><td><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.2.1">v0.1.2.1</a></td></tr>
+<tr><td>v0.1.1.3</td><td>previous (1.3.0.12 only)</td><td>BOMBARDINO engine and approved UI/panel changes (1.3.0.12 only); 201/201 unit tests in both feature modes.</td><td><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3">v0.1.1.3</a></td></tr>
+<tr><td>v0.0.7.12</td><td>stable (1.3.0.12 only)</td><td>Verified build of the 0.0.7.x line (1.3.0.12 only); 116/116 unit tests in both feature modes.</td><td><a href="https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12">v0.0.7.12</a></td></tr>
 </table>
 
 <h2>8. License</h2>
 <p>ArpeggiGator is licensed <strong>GPL-3.0</strong>, expressed as <code>GPL-3.0-only</code>; see <a href="LICENSE">LICENSE</a>. The vendored upstream file <code>vendor/mpc-sample-sdk/LICENSE</code> is an <strong>MIT</strong> license from the upstream SDK and is left unchanged.</p>
 
-<p style="color:#666;font-size:13px">Source: published v0.0.7.4 documentation, updated for 0.1.1.3 (latest / default) and 0.0.7.12 (stable) using the verified hashes and test results. Section 4 shows nine fresh LCD-only 160x136 crops from 320x240 DEV frames of build 0.1.1.3, one per module. Older screenshots and earlier LCD crops remain on disk as archived files and are not used as current views.</p>
 <p>Questions, bug reports or feedback: <a href="mailto:ArpeggiGator@proton.me">ArpeggiGator@proton.me</a></p>
 <p style="text-align:center">Made by <a href="https://github.com/OSCILLUNE">OSCILLUNE</a> · <a href="https://www.youtube.com/@oscillune">YouTube</a></p>
 <p style="color:#666;font-size:13px">ArpeggiGator is not affiliated with, endorsed by or supported by AKAI Professional.</p>

@@ -295,13 +295,21 @@ impl HookEngine {
     /// The pages are then released and every pending hook is dropped, so no
     /// branch is ever published into non-executable memory.
     pub fn seal(&mut self) -> Result<(), HookError> {
+        self.seal_with(|relay, trampoline| {
+            make_executable(relay).is_ok() && make_executable(trampoline).is_ok()
+        })
+    }
+
+    fn seal_with(
+        &mut self,
+        mut make_exec: impl FnMut(*mut u8, *mut u8) -> bool,
+    ) -> Result<(), HookError> {
         if self.sealed {
             return Ok(());
         }
         if self.relay.is_null()
             || self.trampoline.is_null()
-            || make_executable(self.relay).is_err()
-            || make_executable(self.trampoline).is_err()
+            || !make_exec(self.relay, self.trampoline)
         {
             self.discard_pages();
             return Err(HookError::PatchFailed);
@@ -327,23 +335,31 @@ impl HookEngine {
     /// returned.  The code pages are released only when every branch was
     /// restored; otherwise they stay mapped so a live branch stays valid.
     pub fn commit(&mut self) -> Result<(), HookError> {
+        self.commit_with(patch_site, image::read_u32)
+    }
+
+    fn commit_with(
+        &mut self,
+        mut patch_word: impl FnMut(usize, u32) -> bool,
+        mut read_word: impl FnMut(usize) -> Option<u32>,
+    ) -> Result<(), HookError> {
         if !self.sealed {
             return Err(HookError::PatchFailed);
         }
         for index in 0..self.slots {
             let pending = self.pending[index];
-            if !patch_site(pending.site, pending.branch) {
+            if !patch_word(pending.site, pending.branch) {
                 // Restore every site this commit already published, newest
                 // first.  Only when every restore succeeds may the trampoline
                 // pages be released; a live branch must never point at an
                 // unmapped page.
                 // The failed site may have been written before its read-back
                 // failed; treat "not readable as the original" as landed.
-                let landed = image::read_u32(pending.site) != Some(pending.original);
-                let mut restored = !landed || patch_site(pending.site, pending.original);
+                let landed = read_word(pending.site) != Some(pending.original);
+                let mut restored = !landed || patch_word(pending.site, pending.original);
                 for done in (0..index).rev() {
                     let pending = self.pending[done];
-                    restored &= patch_site(pending.site, pending.original);
+                    restored &= patch_word(pending.site, pending.original);
                 }
                 if restored {
                     self.discard_pages();
@@ -677,5 +693,142 @@ mod tests {
         );
         // The second word is a literal load: only the first one moves.
         assert_eq!(displaced_words(&[0xd503_233f, 0x1800_0020, 0, 0]), 1);
+    }
+
+    fn test_engine_with_pages(sites: &[(usize, u32)]) -> HookEngine {
+        // SAFETY: private anonymous pages owned exclusively by this test engine.
+        let relay = unsafe {
+            libc::mmap(
+                core::ptr::null_mut(),
+                super::PAGE_SIZE,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                -1,
+                0,
+            )
+        };
+        assert_ne!(relay, libc::MAP_FAILED);
+        // SAFETY: private anonymous pages owned exclusively by this test engine.
+        let trampoline = unsafe {
+            libc::mmap(
+                core::ptr::null_mut(),
+                super::PAGE_SIZE,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+                -1,
+                0,
+            )
+        };
+        assert_ne!(trampoline, libc::MAP_FAILED);
+
+        let mut engine = HookEngine {
+            // SAFETY: base is used only for bookkeeping in `Pending`.
+            firmware: unsafe { Firmware::from_base(0) },
+            relay: relay.cast(),
+            trampoline: trampoline.cast(),
+            pending: [super::Pending::EMPTY; super::MAX_HOOKS],
+            slots: sites.len(),
+            sealed: false,
+            used: false,
+        };
+        for (i, &(site, original)) in sites.iter().enumerate() {
+            engine.pending[i] = super::Pending {
+                site,
+                branch: 0x1400_0100 + i as u32,
+                original,
+            };
+        }
+        engine
+    }
+
+    #[test]
+    fn seal_failure_discards_pages_and_leaves_nothing_touched() {
+        let mut engine = test_engine_with_pages(&[(0x1000, 0xd503_233f), (0x2000, 0xd503_245f)]);
+        assert_eq!(engine.seal_with(|_, _| false), Err(HookError::PatchFailed));
+        assert!(engine.relay.is_null());
+        assert!(engine.trampoline.is_null());
+        assert_eq!(engine.slots, 0);
+        assert!(!engine.touched());
+    }
+
+    #[test]
+    fn commit_failure_restores_all_prior_sites_and_discards_pages_when_restore_succeeds() {
+        let memory = std::cell::RefCell::new(std::collections::HashMap::from([
+            (0x1000_usize, 0xd503_233f_u32),
+            (0x2000_usize, 0xd503_245f_u32),
+            (0x3000_usize, 0x3940_2003_u32),
+        ]));
+        let mut engine = test_engine_with_pages(&[
+            (0x1000, 0xd503_233f),
+            (0x2000, 0xd503_245f),
+            (0x3000, 0x3940_2003),
+        ]);
+        assert!(engine.seal_with(|_, _| true).is_ok());
+
+        let result = engine.commit_with(
+            |site, word| {
+                // Simulate write landed on 0x3000 before readback/mprotect failed.
+                if site == 0x3000 && word != 0x3940_2003 {
+                    memory.borrow_mut().insert(site, word);
+                    return false;
+                }
+                memory.borrow_mut().insert(site, word);
+                true
+            },
+            |site| memory.borrow().get(&site).copied(),
+        );
+
+        assert_eq!(result, Err(HookError::PatchFailed));
+        assert_eq!(memory.borrow()[&0x1000], 0xd503_233f);
+        assert_eq!(memory.borrow()[&0x2000], 0xd503_245f);
+        assert_eq!(memory.borrow()[&0x3000], 0x3940_2003);
+        assert!(!engine.touched());
+        assert!(engine.relay.is_null());
+        assert!(engine.trampoline.is_null());
+    }
+
+    #[test]
+    fn failed_rollback_keeps_pages_mapped_and_marks_engine_touched() {
+        let memory = std::cell::RefCell::new(std::collections::HashMap::from([
+            (0x1000_usize, 0xd503_233f_u32),
+            (0x2000_usize, 0xd503_245f_u32),
+        ]));
+        let mut engine = test_engine_with_pages(&[(0x1000, 0xd503_233f), (0x2000, 0xd503_245f)]);
+        assert!(engine.seal_with(|_, _| true).is_ok());
+
+        let result = engine.commit_with(
+            |site, word| {
+                if site == 0x2000 {
+                    return false;
+                }
+                // Restoring site 0x1000 fails after 0x1000 was already patched!
+                if site == 0x1000 && word == 0xd503_233f {
+                    return false;
+                }
+                memory.borrow_mut().insert(site, word);
+                true
+            },
+            |site| memory.borrow().get(&site).copied(),
+        );
+
+        assert_eq!(result, Err(HookError::PatchFailed));
+        assert!(
+            engine.touched(),
+            "live branch remains, engine must stay touched"
+        );
+        assert!(
+            !engine.relay.is_null(),
+            "relay page must stay mapped for live branch"
+        );
+        assert!(
+            !engine.trampoline.is_null(),
+            "trampoline page must stay mapped"
+        );
+        // Calling abort() after a failed rollback must NOT unmap the pages.
+        engine.abort();
+        assert!(!engine.relay.is_null());
+        assert!(!engine.trampoline.is_null());
+        // Clean up the test's anonymous mappings at the end of the test.
+        engine.discard_pages();
     }
 }

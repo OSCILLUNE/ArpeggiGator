@@ -108,10 +108,11 @@ pub fn tick() {
     let rate = crate::StepRate::ALL
         .get(rate_idx)
         .map_or("?", |step_rate| step_rate.label());
+    let (btn_waits, btn_timeouts) = mpc_sample_sdk::loader::input_wait_stats();
     // Existing fields keep their order; clock telemetry is appended so older
     // log parsers can keep reading the original prefix unchanged.
     let line = format!(
-        "[AG6] t={now_ms} steps={} last_pad={} note={} pitch={} idle_ms={idle} mode={} en={} hold={} l16={} frz={} bpm={} rate={} step={} grid_err_us={}\n",
+        "[AG6] t={now_ms} steps={} last_pad={} note={} pitch={} idle_ms={idle} mode={} en={} hold={} l16={} frz={} bpm={} rate={} step={} grid_err_us={} btn_waits={} btn_to={}\n",
         STEPS.load(Ordering::Relaxed),
         LAST_PAD.load(Ordering::Relaxed),
         LAST_NOTE.load(Ordering::Relaxed),
@@ -125,6 +126,8 @@ pub fn tick() {
         rate,
         CLOCK_STEP.load(Ordering::Relaxed),
         CLOCK_GRID_ERR_US.load(Ordering::Relaxed),
+        btn_waits,
+        btn_timeouts,
     );
     eprintln!("{}", line.trim_end());
     append_rotated(&line);

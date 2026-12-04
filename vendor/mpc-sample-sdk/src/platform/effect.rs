@@ -13,18 +13,13 @@
 use std::ffi::c_void;
 use std::ptr;
 
+use crate::firmware;
 use crate::image::{self, Firmware};
 
 /// Frames per processing block: the firmware's own audio block size.
 const BLOCK: usize = 512;
 /// Reverb tail rendered after the sample, in seconds.
 const REVERB_TAIL_SECONDS: usize = 4;
-/// Factory of the reverb effect.
-const REVERB_FACTORY: usize = 0x03c4_45b0;
-/// Factory of the vinyl effect.
-const VINYL_FACTORY: usize = 0x03c4_3cf0;
-/// Factory of the decimator effect.
-const DECIMATOR_FACTORY: usize = 0x03c4_57a0;
 /// Offset of the parameter array inside an effect object.
 const PARAMETERS_OFFSET: usize = 0x18;
 /// How far past the load address a vtable or method can lie and still be the
@@ -57,12 +52,13 @@ impl Effect {
         }
     }
 
-    const fn factory_offset(self) -> usize {
-        match self {
-            Self::Reverb => REVERB_FACTORY,
-            Self::Vinyl => VINYL_FACTORY,
-            Self::Decimator => DECIMATOR_FACTORY,
-        }
+    fn factory_offset(self) -> Option<usize> {
+        let offsets = firmware::active_offsets()?;
+        Some(match self {
+            Self::Reverb => offsets.reverb_factory,
+            Self::Vinyl => offsets.vinyl_factory,
+            Self::Decimator => offsets.decimator_factory,
+        })
     }
 
     /// How much tail the effect needs after the sample, in seconds.
@@ -115,11 +111,13 @@ impl Instance {
             reserved: 0,
             block_size: i32::try_from(BLOCK).unwrap_or(0),
         };
+        let factory_offset = effect
+            .factory_offset()
+            .ok_or(EffectError::FirmwareRefused)?;
         // SAFETY: the caller only reaches here after the image matched the
         // tested build, so the factory offset is the function with this
         // signature.
-        let create: Factory =
-            unsafe { core::mem::transmute(firmware.addr(effect.factory_offset())) };
+        let create: Factory = unsafe { core::mem::transmute(firmware.addr(factory_offset)) };
         // SAFETY: a factory call with a null owner and a live context.
         let object = unsafe { create(ptr::null_mut(), ptr::from_ref(&context)) };
         if object.is_null() {

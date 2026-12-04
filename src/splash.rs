@@ -1,6 +1,9 @@
 //! Small ArpeggiGator controls for the 16 Levels SHIFT menu.
 
-use mpc_sample_sdk::draw::Graphics;
+use std::io::Read;
+use std::sync::OnceLock;
+
+use mpc_sample_sdk::{FirmwareBackend, active_firmware, draw::Graphics};
 use crate::EngineMode;
 
 const INK: u32 = 0xff16082f;
@@ -53,8 +56,72 @@ const HIGHLIGHT: u32 = 0xffa8ed67;
 // unit tests can assert the literals rather than a re-typed copy.
 const MODE_ACCORD: &str = "MODE: ACCORDATOR";
 // CASE 4: version caption shown in the otherwise-empty B2 cell.
-const VERSION_LABEL: &str = "v0.1.1.3";
+const VERSION_LABEL: &str = "v0.1.2.1";
 const ACCORDATOR_TITLE: &str = "ACCORDATOR";
+
+fn extract_mpc_version_from_bytes(buf: &[u8]) -> Option<String> {
+    const MARKER: &[u8] = b"MPC-V\0";
+    const TAIL_MARKER: &[u8] = b"File_Version\0";
+
+    let mut start = 0;
+    while let Some(rel) = buf[start..].windows(MARKER.len()).position(|w| w == MARKER) {
+        let mut cursor = start + rel + MARKER.len();
+        // Skip up to 8 alignment NULs between "MPC-V" and the dotted version string.
+        let pad_limit = (cursor + 8).min(buf.len());
+        while cursor < pad_limit && buf[cursor] == 0 {
+            cursor += 1;
+        }
+        let ver_start = cursor;
+        while cursor < buf.len() && (buf[cursor].is_ascii_digit() || buf[cursor] == b'.') {
+            cursor += 1;
+        }
+        if cursor > ver_start
+            && cursor < buf.len()
+            && buf[cursor] == 0
+            && (cursor - ver_start) <= 16
+        {
+            if let Ok(ver) = core::str::from_utf8(&buf[ver_start..cursor]) {
+                let has_dot = ver.contains('.') && ver.bytes().any(|b| b.is_ascii_digit());
+                let check_end = (cursor + 24).min(buf.len());
+                if has_dot
+                    && buf[cursor..check_end]
+                        .windows(TAIL_MARKER.len())
+                        .any(|w| w == TAIL_MARKER)
+                {
+                    return Some(ver.to_owned());
+                }
+            }
+        }
+        start += rel + 1;
+    }
+    None
+}
+
+fn detect_akai_firmware_label() -> &'static str {
+    static LABEL: OnceLock<String> = OnceLock::new();
+    LABEL.get_or_init(|| {
+        if let Ok(mut file) = std::fs::File::open("/proc/self/exe") {
+            let mut buf = vec![0_u8; 256 * 1024 + 64];
+            let mut carry = 0_usize;
+            while let Ok(n) = file.read(&mut buf[carry..]) {
+                if n == 0 {
+                    break;
+                }
+                let total = carry + n;
+                if let Some(ver) = extract_mpc_version_from_bytes(&buf[..total]) {
+                    return format!("FW {ver}");
+                }
+                carry = total.min(64);
+                buf.copy_within(total - carry..total, 0);
+            }
+        }
+        match active_firmware() {
+            Some(FirmwareBackend::Fw13) => "FW 1.3.0.12".to_owned(),
+            Some(FirmwareBackend::Fw14) => "FW 1.4.0.8".to_owned(),
+            None => "FW ?".to_owned(),
+        }
+    })
+}
 
 /// Paint custom B1/B2/B3 captions while SHIFT is held and active overlay for
 /// ARP or MELODY engine modes.
@@ -1679,7 +1746,11 @@ unsafe fn draw_shift_labels(
         } else {
             GOLD
         });
-        graphics.text(b3_label, 223, 8, 80, 19, 15.0);
+        if b3_label.is_empty() {
+            graphics.text(detect_akai_firmware_label(), 223, 8, 80, 19, 10.5);
+        } else {
+            graphics.text(b3_label, 223, 8, 80, 19, 15.0);
+        }
     }
 }
 
@@ -1943,11 +2014,13 @@ unsafe fn draw_note(graphics: &mut Graphics, x: i32, chewing: bool) {
 #[cfg(test)]
 mod tests {
     use super::{
-        ACCORDATOR_TITLE, bombardino_panel_palette, bombardino_param_boxes, bombardino_param_labels, label_border_colour,
-        BOMBARDINO_B1_FILL, BOMBARDINO_B1_TEXT, BOMBARDINO_B2_TEXT,
-        BOMBARDINO_B3_TEXT, BOMBARDINO_PARAM_A_COLOR, BOMBARDINO_PARAM_B_COLOR, BG, LOWER_CARD_H, LOWER_CARD_Y, LOWER_HOLD_LABEL_COLOR,
-        LOWER_HOLD_OFF_COLOR, LOWER_RATE_COLOR, MODE_ACCORD, TOP_CARD_BOTTOM, TOP_CARD_H,
-        TOP_CARD_W, TOP_CARD_X, TOP_CARD_Y, VERSION_LABEL, mutator_param_line,
+        ACCORDATOR_TITLE, BOMBARDINO_B1_FILL, BOMBARDINO_B1_TEXT, BOMBARDINO_B2_TEXT,
+        BOMBARDINO_B3_TEXT, BOMBARDINO_PARAM_A_COLOR, BOMBARDINO_PARAM_B_COLOR, BG,
+        LOWER_CARD_H, LOWER_CARD_Y, LOWER_HOLD_LABEL_COLOR, LOWER_HOLD_OFF_COLOR,
+        LOWER_RATE_COLOR, MODE_ACCORD, TOP_CARD_BOTTOM, TOP_CARD_H, TOP_CARD_W, TOP_CARD_X,
+        TOP_CARD_Y, VERSION_LABEL, bombardino_panel_palette, bombardino_param_boxes,
+        bombardino_param_labels, extract_mpc_version_from_bytes, label_border_colour,
+        mutator_param_line,
     };
 
     #[test]
@@ -2006,7 +2079,28 @@ mod tests {
 
     #[test]
     fn b2_version_label_is_locked() {
-        assert_eq!(VERSION_LABEL, "v0.1.1.3");
+        assert_eq!(VERSION_LABEL, "v0.1.2.1");
+    }
+
+    #[test]
+    fn akai_firmware_version_parser_handles_present_and_future_builds() {
+        assert_eq!(
+            extract_mpc_version_from_bytes(b"xxMPC-V\0\0\01.3.0.12\0\0\0\0\0\0\0\0File_Version\02.1"),
+            Some("1.3.0.12".to_owned())
+        );
+        assert_eq!(
+            extract_mpc_version_from_bytes(b"xxMPC-V\0\0\01.4.0.8\0File_Version\02.1"),
+            Some("1.4.0.8".to_owned())
+        );
+        assert_eq!(
+            extract_mpc_version_from_bytes(b"MPC-V\0\02.10.3.99\0\0\0File_Version\0"),
+            Some("2.10.3.99".to_owned())
+        );
+        // Reject unrelated strings without File_Version anchor.
+        assert_eq!(
+            extract_mpc_version_from_bytes(b"MPC-V\0\0\01.9.0.0\0OtherKey\0"),
+            None
+        );
     }
 
     #[test]

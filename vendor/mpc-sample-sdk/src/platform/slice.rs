@@ -5,6 +5,7 @@
 //! walk: the sample's metadata block holds a vector of slice pointers, and each
 //! slice carries its start and end in frames.
 
+use crate::firmware;
 use crate::image;
 
 /// `[sample + 0x130]` is the sample's metadata block.
@@ -86,16 +87,6 @@ pub fn verify(sample: usize, positions: &[u32], frames: u32) -> bool {
     true
 }
 
-/// The app's slice Reset.
-const SLICE_RESET: usize = 0x295_0aa0;
-/// The app's slice Insert.
-const SLICE_INSERT: usize = 0x295_0d20;
-/// The app's "reconcile the last slice's end" setter.
-const SLICE_SET_END: usize = 0x295_0bb0;
-/// The app's selection setter.
-const SELECT_SLICE: usize = 0x166_80a0;
-/// `[screen + 0x180]` is the view's selection object.
-const SCREEN_SELECTION: usize = 0x180;
 /// `[selection + 0x618]` is where the selection index goes.
 const SELECTION_INDEX: usize = 0x618;
 
@@ -127,13 +118,17 @@ fn valid_positions(positions: &[u32], frames: u32) -> bool {
 /// `sample` and `screen` must be live app objects on their owning UI thread.
 #[must_use]
 pub unsafe fn write_markers(sample: usize, positions: &[u32], frames: u32, screen: usize) -> bool {
+    let Some(offsets) = firmware::active_offsets() else {
+        return false;
+    };
     if !valid_positions(positions, frames) {
         return false;
     }
     let Some(slices) = slice_count(sample) else {
         return false;
     };
-    let Some(selection) = image::read_pointer(screen.checked_add(SCREEN_SELECTION).unwrap_or(0))
+    let Some(selection) =
+        image::read_pointer(screen.checked_add(offsets.screen_selection).unwrap_or(0))
     else {
         return false;
     };
@@ -143,10 +138,10 @@ pub unsafe fn write_markers(sample: usize, positions: &[u32], frames: u32, scree
     // SAFETY: the offsets are the app's own entries, called the way the stock
     // Chop UI calls them.
     unsafe {
-        image::void_of_pointer(image::base() + SLICE_RESET, slices.continuation);
+        image::void_of_pointer(image::base() + offsets.slice_reset, slices.continuation);
         for (index, position) in positions.iter().enumerate() {
             let assigned = image::insert_slice(
-                image::base() + SLICE_INSERT,
+                image::base() + offsets.slice_insert,
                 slices.continuation,
                 *position,
                 1,
@@ -156,10 +151,14 @@ pub unsafe fn write_markers(sample: usize, positions: &[u32], frames: u32, scree
                 return false;
             }
         }
-        image::void_of_pointer_value(image::base() + SLICE_SET_END, slices.continuation, frames);
+        image::void_of_pointer_value(
+            image::base() + offsets.slice_set_end,
+            slices.continuation,
+            frames,
+        );
         let mut first: i32 = 0;
         image::void_of_two_pointers(
-            image::base() + SELECT_SLICE,
+            image::base() + offsets.select_slice,
             selection + SELECTION_INDEX,
             core::ptr::addr_of_mut!(first) as usize,
         );
@@ -167,11 +166,6 @@ pub unsafe fn write_markers(sample: usize, positions: &[u32], frames: u32, scree
     verify(sample, positions, frames)
 }
 
-/// The view's cached chop mode callback, used when the binding is already torn
-/// down.
-const SET_CHOP_MODE: usize = 0x15d_2840;
-/// `[screen + 0x168]` is the chop binding.
-const SCREEN_BINDING: usize = 0x168;
 /// The binding's flags byte, owner, manager and invoke slot.
 const BINDING_FLAGS: usize = 0xe8;
 const BINDING_OWNER: usize = 0xe0;
@@ -192,8 +186,11 @@ const BINDING_FALLBACK: usize = 0x80;
 /// `screen` must be a live Sample page on its owning UI thread.
 #[must_use]
 pub unsafe fn set_manual(screen: usize) -> bool {
+    let Some(offsets) = firmware::active_offsets() else {
+        return false;
+    };
     let Some(binding) = screen
-        .checked_add(SCREEN_BINDING)
+        .checked_add(offsets.screen_binding)
         .and_then(image::read_pointer)
     else {
         return false;
@@ -239,7 +236,7 @@ pub unsafe fn set_manual(screen: usize) -> bool {
         // app's own cached-mode setter.
         unsafe {
             image::void_of_pointer_value(
-                image::base() + SET_CHOP_MODE,
+                image::base() + offsets.set_chop_mode,
                 binding + BINDING_FALLBACK,
                 0,
             );
@@ -251,10 +248,11 @@ pub unsafe fn set_manual(screen: usize) -> bool {
 /// The binding's type byte, or -1 when there is no binding.
 #[must_use]
 pub fn chop_kind(screen: usize) -> i32 {
-    /// `[screen + 0x168]` is the chop binding, `+0x9c` its type.
-    const SCREEN_BINDING: usize = 0x168;
     const BINDING_TYPE: usize = 0x9c;
-    image::read_pointer(screen.checked_add(SCREEN_BINDING).unwrap_or(0))
+    let Some(offsets) = firmware::active_offsets() else {
+        return -1;
+    };
+    image::read_pointer(screen.checked_add(offsets.screen_binding).unwrap_or(0))
         .and_then(|binding| image::read_u32(binding.wrapping_add(BINDING_TYPE)))
         .map_or(-1, u32::cast_signed)
 }

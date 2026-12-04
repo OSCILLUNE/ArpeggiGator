@@ -13,6 +13,7 @@ use core::ffi::CStr;
 use core::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use crate::firmware;
 use crate::image;
 use crate::platform::pads;
 use crate::platform::writer;
@@ -21,12 +22,6 @@ use crate::platform::writer;
 const RANGE_START: usize = 0x78;
 /// Where it keeps the range end.
 const RANGE_END: usize = 0xd0;
-/// The app's Extract handler.
-const EXTRACT_HANDLER: usize = 0x0165_80d0;
-/// `[state + 0x2310]` is the app's program object.
-const STATE_PROGRAM: usize = 0x2310;
-/// `juce::String(const char *)`.
-const STRING_FROM_C: usize = 0x00f5_35c0;
 
 /// One extraction.
 pub struct Request<'a> {
@@ -160,16 +155,17 @@ pub unsafe fn record(constructor: usize, execute: usize) {
 }
 
 /// The name object for `text`, building it once.
-unsafe fn name_object(text: &'static CStr) -> usize {
+unsafe fn name_object(text: &'static CStr) -> Option<usize> {
+    let offsets = firmware::active_offsets()?;
     let mut names = lock(&NAMES);
     if let Some((_, object)) = names.iter().find(|(name, _)| *name == text) {
-        return std::ptr::from_ref(object.as_ref()) as usize;
+        return Some(std::ptr::from_ref(object.as_ref()) as usize);
     }
     let mut object = Box::new(0_u64);
     // SAFETY: run's caller guarantees a validated firmware and UI-thread access.
     unsafe {
         let construct: unsafe extern "C" fn(usize, *const u8) =
-            core::mem::transmute(image::base() + STRING_FROM_C);
+            core::mem::transmute(image::base() + offsets.string_from_c);
         construct(
             std::ptr::from_mut(object.as_mut()) as usize,
             text.as_ptr().cast(),
@@ -177,7 +173,7 @@ unsafe fn name_object(text: &'static CStr) -> usize {
     }
     let pointer = std::ptr::from_ref(object.as_ref()) as usize;
     names.push((text, object));
-    pointer
+    Some(pointer)
 }
 
 fn snapshot() -> Option<Arc<Operation>> {
@@ -415,10 +411,11 @@ unsafe fn run_inner(request: &Request<'_>, borrowed: bool) -> Result<Extracted, 
     {
         return Err(ExtractError::NotApplied);
     }
+    let offsets = firmware::active_offsets().ok_or(ExtractError::NoProgram)?;
     let Some(program) = image::read_u64(
         request
             .state
-            .checked_add(STATE_PROGRAM)
+            .checked_add(offsets.state_program)
             .ok_or(ExtractError::Invalid)?,
     ) else {
         return Err(ExtractError::NoProgram);
@@ -436,7 +433,7 @@ unsafe fn run_inner(request: &Request<'_>, borrowed: bool) -> Result<Extracted, 
         .destination
         .and_then(|pad| pads::sample_for_pad(program, pad));
     // SAFETY: native string construction follows run's firmware/thread contract.
-    let name = unsafe { name_object(request.name) };
+    let name = unsafe { name_object(request.name) }.ok_or(ExtractError::NoProgram)?;
     let operation = Arc::new(Operation {
         arm: Arm {
             buffer: request.buffer.map(Arc::from),
@@ -457,7 +454,7 @@ unsafe fn run_inner(request: &Request<'_>, borrowed: bool) -> Result<Extracted, 
     // SAFETY: the caller guarantees the live native page and validated firmware.
     unsafe {
         let handler: unsafe extern "C" fn(usize) =
-            core::mem::transmute(image::base() + EXTRACT_HANDLER);
+            core::mem::transmute(image::base() + offsets.extract_handler);
         handler(request.screen);
     }
     // The tested firmware constructs and executes the command inside the

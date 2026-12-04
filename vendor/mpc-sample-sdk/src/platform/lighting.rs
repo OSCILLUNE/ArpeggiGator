@@ -8,7 +8,7 @@
 //! Colours are `0xRRGGBB`; brightness is `0.0..=1.0`. The native protocol keeps
 //! 7 bits per channel.
 
-use core::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 
 /// No override is installed for this pad.
 const NONE: u64 = u64::MAX;
@@ -20,6 +20,15 @@ static OVERRIDES: [AtomicU64; PADS] = [const { AtomicU64::new(NONE) }; PADS];
 static SENDER: AtomicUsize = AtomicUsize::new(0);
 /// The app's last native light for each pad, before any override.
 static NATIVE: [AtomicU64; PADS] = [const { AtomicU64::new(0) }; PADS];
+/// The last light the mod injected into the app's callback for each pad.
+///
+/// Kept after the override is cleared so a late readback of our own light is
+/// never mistaken for a genuine native colour.
+static INJECTED: [AtomicU64; PADS] = [const { AtomicU64::new(NONE) }; PADS];
+/// The current native callback echoes our injected colour. The hook must write
+/// the clean native light back into the app's live `PadLight` once, otherwise
+/// the app keeps replaying the stale colour from its own pad buffer.
+static STALE: [AtomicBool; PADS] = [const { AtomicBool::new(false) }; PADS];
 
 /// Replace one pad's colour at full brightness.
 ///
@@ -41,6 +50,8 @@ pub fn set_pad_light(pad: u8, rgb: u32, brightness: f32) -> bool {
     }
     let lit = (u64::from(brightness.clamp(0.0, 1.0).to_bits()) << 32) | u64::from(rgb);
     OVERRIDES[index].store(lit, Ordering::Release);
+    INJECTED[index].store(lit, Ordering::Release);
+    STALE[index].store(false, Ordering::Release);
     true
 }
 
@@ -74,12 +85,26 @@ pub fn send_pad_light(pad: u8, rgb: u32, brightness: f32) -> bool {
     send(pad, light)
 }
 
+/// The light to send when releasing a pad: the cached app-native light, or an
+/// explicit off if the cache still holds a readback of our own injected colour.
+fn restore_light(index: usize) -> u64 {
+    let native = NATIVE[index].load(Ordering::Acquire);
+    let injected = INJECTED[index].load(Ordering::Acquire);
+    if injected != NONE && native == injected {
+        // The app echoed the light we injected (16 Levels green). Sending it
+        // back would leave the pad green on Sample, so force brightness 0.
+        (u64::from(0.0_f32.to_bits()) << 32) | (native & 0x00ff_ffff)
+    } else {
+        native
+    }
+}
+
 /// Clear one pad's override and immediately restore the app's native light.
 pub fn restore_pad_rgb(pad: u8) {
     clear_pad_rgb(pad);
     let index = usize::from(pad);
     if index < PADS {
-        let _ = send(pad, NATIVE[index].load(Ordering::Acquire));
+        let _ = send(pad, restore_light(index));
     }
 }
 
@@ -90,7 +115,7 @@ pub fn restore_pad_rgbs() {
         let Ok(pad) = u8::try_from(pad) else {
             continue;
         };
-        let _ = send(pad, NATIVE[pad as usize].load(Ordering::Acquire));
+        let _ = send(pad, restore_light(pad as usize));
     }
 }
 
@@ -100,6 +125,12 @@ pub fn reset_lighting() {
     SENDER.store(0, Ordering::Release);
     for slot in &NATIVE {
         slot.store(0, Ordering::Release);
+    }
+    for slot in &INJECTED {
+        slot.store(NONE, Ordering::Release);
+    }
+    for slot in &STALE {
+        slot.store(false, Ordering::Release);
     }
 }
 
@@ -151,17 +182,33 @@ pub fn is_16_levels_lit() -> bool {
 }
 
 /// Record the sender and the native light observed by the native hook.
+///
+/// A light equal to one the mod injected is a readback of our own override, not
+/// a genuine app colour. It is not written to `NATIVE`; instead the callback is
+/// flagged so `override_light()` can scrub the app's pad buffer on the next
+/// hook call, after `restore_*()` has removed the override.
 pub fn observe(sender: usize, pad: u8, native: u64) {
     SENDER.store(sender, Ordering::Release);
     let index = usize::from(pad);
     if index < PADS {
-        NATIVE[index].store(native, Ordering::Release);
+        let injected = INJECTED[index].load(Ordering::Acquire);
+        if injected != NONE && native == injected {
+            // The app is replaying the light we injected, not a genuine native
+            // colour. Keep NATIVE clean and arm a one-shot scrub so the hook
+            // writes the real native light into the app's live pad buffer.
+            STALE[index].store(true, Ordering::Release);
+        } else {
+            STALE[index].store(false, Ordering::Release);
+            NATIVE[index].store(native, Ordering::Release);
+        }
     }
 }
 
 /// The `PadLight` a pad should use, or `None` to keep the native one.
 ///
-/// Called by the SDK's native lighting hook.
+/// Called by the SDK's native lighting hook. After an override is restored, a
+/// one-shot scrub returns the clean native light so the hook overwrites the
+/// stale injected colour still held in the app's live `PadLight`.
 #[must_use]
 pub fn override_light(pad: u8) -> Option<u64> {
     let index = usize::from(pad);
@@ -169,7 +216,16 @@ pub fn override_light(pad: u8) -> Option<u64> {
         return None;
     }
     let value = OVERRIDES[index].load(Ordering::Acquire);
-    (value != NONE).then_some(value)
+    if value != NONE {
+        return Some(value);
+    }
+    // No override remains, but the app's live pad buffer may still hold our
+    // injected colour. The hook writes this value back once so the app stops
+    // replaying green on the Sample screen.
+    if STALE[index].swap(false, Ordering::AcqRel) {
+        return Some(NATIVE[index].load(Ordering::Acquire));
+    }
+    None
 }
 
 #[cfg(test)]
@@ -218,6 +274,88 @@ mod tests {
         assert!(!set_pad_rgb(0, 0x01_00_00_00));
         assert!(!set_pad_light(0, 0, f32::NAN));
         assert_eq!(override_light(PADS as u8), None);
+    }
+
+    #[test]
+    fn injected_green_is_not_restored_as_native() {
+        use super::{native_pad_light, observe, override_light, restore_pad_rgbs, set_pad_rgb};
+
+        let pad = 7u8;
+        let green = (u64::from(1.0_f32.to_bits()) << 32) | 0x00_ff_00;
+        let sample_native = (u64::from(0.0_f32.to_bits()) << 32) | 0x00_11_22;
+
+        // Genuine app light before the mod takes over this pad.
+        observe(0x3000, pad, sample_native);
+        assert_eq!(native_pad_light(pad), Some(sample_native));
+
+        // Mod installs green and injects it through the app's callback.
+        assert!(set_pad_rgb(pad, 0x00_ff_00));
+        assert_eq!(override_light(pad), Some(green));
+
+        // The app echoes our green back through the hook. It must not replace
+        // the recorded native light.
+        observe(0x3000, pad, green);
+        assert_eq!(native_pad_light(pad), Some(sample_native));
+        assert_ne!(native_pad_light(pad), Some(green));
+
+        // Exiting 16 Levels: restoration is not green.
+        restore_pad_rgbs();
+        assert_ne!(native_pad_light(pad), Some(green));
+
+        // The app still replays green from its own pad buffer. The hook must
+        // write the clean native light back once, then be done.
+        observe(0x3000, pad, green);
+        let scrubbed = override_light(pad).expect("one-shot scrub");
+        assert_ne!(scrubbed, green);
+        assert_eq!(scrubbed & 0x00ff_ffff, sample_native & 0x00ff_ffff);
+        assert_eq!(override_light(pad), None);
+    }
+
+    #[test]
+    fn green_override_is_not_replayed_after_restore() {
+        use super::{observe, override_light, restore_light, restore_pad_rgbs, set_pad_rgb};
+
+        let pad = 10u8;
+        // 0x00ff00 at full brightness is the panel's [0, 127, 0] green.
+        let green = (u64::from(1.0_f32.to_bits()) << 32) | 0x00_ff_00;
+        let sample_native = u64::from(0.0_f32.to_bits()) << 32 | 0x00_ff_ff;
+
+        observe(0x6000, pad, sample_native);
+        assert!(set_pad_rgb(pad, 0x00_ff_00));
+        assert_eq!(override_light(pad), Some(green));
+
+        // The hook wrote green into the app's live PadLight; the app replays it.
+        observe(0x6000, pad, green);
+        assert_eq!(override_light(pad), Some(green));
+
+        // Exit 16 Levels: the direct restore must not send green either.
+        restore_pad_rgbs();
+        assert_ne!(restore_light(usize::from(pad)), green);
+
+        // Next native callback still carries green from the app's buffer. The
+        // one-shot scrub makes the hook write a non-green colour instead, so
+        // the pad is no longer [0, 127, 0] on Sample.
+        observe(0x6000, pad, green);
+        let written = override_light(pad).expect("one-shot scrub");
+        assert_ne!(written & 0x00ff_ffff, green & 0x00ff_ffff);
+        assert_eq!(override_light(pad), None);
+    }
+
+    #[test]
+    fn stale_green_cache_restores_as_off() {
+        use super::{observe, restore_light, set_pad_rgb};
+
+        let pad = 8u8;
+        let green = (u64::from(1.0_f32.to_bits()) << 32) | 0x00_ff_00;
+
+        // Race: the readback landed before the override was recorded, so the
+        // native cache still holds our green. Restoration must force it off.
+        observe(0x3000, pad, green);
+        assert!(set_pad_rgb(pad, 0x00_ff_00));
+
+        let restored = restore_light(usize::from(pad));
+        assert_ne!(restored, green);
+        assert_eq!((restored >> 32) as u32, 0.0_f32.to_bits());
     }
 
     #[test]

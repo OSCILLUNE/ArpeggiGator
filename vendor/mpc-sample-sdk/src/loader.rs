@@ -13,7 +13,7 @@ use crate::sites;
 
 /// Two words of every site the SDK patches, so a different firmware is refused
 /// instead of hooked at the wrong offsets.
-const FIRMWARE_SITES: [(usize, u32); 38] = [
+pub(crate) const FIRMWARE_SITES: [(usize, u32); 38] = [
     (0x0159_f910, 0xd503_233f),
     (0x00f5_35c0, 0xd503_233f),
     (0x0114_9880, 0xd503_233f),
@@ -61,6 +61,8 @@ pub enum InstallError {
     NotFound,
     /// The loaded image is not the firmware this SDK was built against.
     WrongFirmware,
+    /// The firmware is recognized but its backend is not implemented yet.
+    BackendUnavailable,
     /// Not one hook site could be installed.
     NoHooks,
 }
@@ -70,6 +72,7 @@ impl fmt::Display for InstallError {
         match self {
             Self::NotFound => f.write_str("the MPC Sample is not loaded"),
             Self::WrongFirmware => f.write_str("unsupported firmware image"),
+            Self::BackendUnavailable => f.write_str("recognized firmware backend is not available"),
             Self::NoHooks => f.write_str("no hook site could be installed"),
         }
     }
@@ -130,15 +133,41 @@ impl Drop for Reentry {
     }
 }
 
+use core::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+static INPUT_WAIT_RECOVERED: AtomicU64 = AtomicU64::new(0);
+static INPUT_WAIT_TIMEOUTS: AtomicU64 = AtomicU64::new(0);
+const INPUT_WAIT_LIMIT: Duration = Duration::from_millis(25);
+
+/// Cumulative cross-thread contention stats for [`with_mod_input`]:
+/// `(resolved_after_waiting, timed_out)`.
+#[must_use]
+pub fn input_wait_stats() -> (u64, u64) {
+    (
+        INPUT_WAIT_RECOVERED.load(Ordering::Relaxed),
+        INPUT_WAIT_TIMEOUTS.load(Ordering::Relaxed),
+    )
+}
+
 /// Run `f` with exclusive access to the installed mod from the UI side.
 ///
-/// UI callbacks never wait: if another UI callback owns the slot (a native
-/// operation re-entering from a second thread), the event is forwarded
-/// unchanged.  Audio callbacks never take this slot, so there is nothing for a
-/// UI callback to wait for.  A nested callback on the same thread observes
-/// `None`, which prevents reentrant `&mut` aliasing.
+/// UI paint/label callbacks never wait: if another callback owns the slot,
+/// they return `None` immediately so painting never stalls.  A nested callback
+/// on the same thread also observes `None`, which prevents reentrant `&mut`
+/// aliasing.
 pub fn with_mod<R>(f: impl FnOnce(&mut dyn Mod) -> R) -> Option<R> {
     dispatch(MODULE.get()?, f)
+}
+
+/// Run `f` with exclusive access from a discrete hardware input callback
+/// (buttons, encoder, pad events).
+///
+/// Same-thread reentry is refused immediately via [`Reentry`].  Cross-thread
+/// contention with `on_paint` briefly waits (up to 25 ms) instead of dropping
+/// SHIFT or B1/B2/B3 transitions when another thread is painting a frame.
+pub fn with_mod_input<R>(f: impl FnOnce(&mut dyn Mod) -> R) -> Option<R> {
+    dispatch_wait(MODULE.get()?, INPUT_WAIT_LIMIT, f)
 }
 
 /// The audio hooks, or the empty set before install.
@@ -157,6 +186,48 @@ fn dispatch<R>(
         Ok(module) => module,
         Err(std::sync::TryLockError::WouldBlock) => return None,
         Err(std::sync::TryLockError::Poisoned(error)) => error.into_inner(),
+    };
+    Some(f(&mut **module))
+}
+
+/// Run `f`, briefly yielding if another thread currently holds the module mutex.
+fn dispatch_wait<R>(
+    slot: &std::sync::Mutex<&'static mut dyn Mod>,
+    limit: Duration,
+    f: impl FnOnce(&mut dyn Mod) -> R,
+) -> Option<R> {
+    let _reentry = Reentry::enter()?;
+    let mut module = match slot.try_lock() {
+        Ok(module) => module,
+        Err(std::sync::TryLockError::Poisoned(error)) => error.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => {
+            let deadline = Instant::now() + limit;
+            let mut spins = 0u32;
+            loop {
+                if spins < 16 {
+                    std::thread::yield_now();
+                } else {
+                    std::thread::sleep(Duration::from_micros(50));
+                }
+                spins = spins.saturating_add(1);
+                match slot.try_lock() {
+                    Ok(module) => {
+                        INPUT_WAIT_RECOVERED.fetch_add(1, Ordering::Relaxed);
+                        break module;
+                    }
+                    Err(std::sync::TryLockError::Poisoned(error)) => {
+                        INPUT_WAIT_RECOVERED.fetch_add(1, Ordering::Relaxed);
+                        break error.into_inner();
+                    }
+                    Err(std::sync::TryLockError::WouldBlock) => {
+                        if Instant::now() >= deadline {
+                            INPUT_WAIT_TIMEOUTS.fetch_add(1, Ordering::Relaxed);
+                            return None;
+                        }
+                    }
+                }
+            }
+        }
     };
     Some(f(&mut **module))
 }
@@ -197,16 +268,20 @@ pub unsafe fn install(module: &'static mut dyn Mod) -> Result<(), InstallError> 
     let Some(firmware) = Firmware::find() else {
         return Err(InstallError::NotFound);
     };
-    // SAFETY: verified image, loader runs once before application threads.
-    unsafe { image::set_base(firmware.base()) };
-    if !firmware_ok(firmware.base()) {
+    // Both fingerprints are checked before any hooks or module callbacks.
+    // Exactly one complete profile must match; unknown or ambiguous images fail
+    // closed without touching memory or starting the mod.
+    let Some(backend) = crate::firmware::select_backend(firmware.base(), image::read_u32) else {
         return Err(InstallError::WrongFirmware);
-    }
+    };
+    crate::firmware::set_active_backend(Some(backend));
+    // SAFETY: the unique matching firmware image was verified above.
+    unsafe { image::set_base(firmware.base()) };
 
     // Keep the ALSA taps linked; they are resolved by name by the app.
     crate::audio::keep_exports();
     // SAFETY: verified image, one installation before application threads.
-    if !unsafe { sites::install(firmware.base()) } {
+    if !unsafe { sites::install_for(backend, firmware.base()) } {
         return Err(InstallError::NoHooks);
     }
     if let Some(interceptor) = module.note_interceptor() {
@@ -298,5 +373,45 @@ mod tests {
         assert!(dispatch(&slot, |_| ()).is_none());
         release_tx.send(()).expect("release holder");
         holder.join().expect("holder");
+    }
+
+    #[test]
+    fn input_callback_waits_for_concurrent_paint_instead_of_dropping() {
+        use std::time::{Duration, Instant};
+
+        let slot = Arc::new(Mutex::new(leaked()));
+        let (started_tx, started_rx) = mpsc::channel();
+        let holder = {
+            let slot = Arc::clone(&slot);
+            std::thread::spawn(move || {
+                dispatch(&slot, |_| {
+                    started_tx.send(()).expect("started");
+                    std::thread::sleep(Duration::from_millis(3));
+                })
+            })
+        };
+        started_rx.recv().expect("paint holding module mutex");
+        let before = super::input_wait_stats().0;
+        let t0 = Instant::now();
+        let res = super::dispatch_wait(&slot, Duration::from_millis(100), |_| 42_u8);
+        assert_eq!(res, Some(42), "button input must not be dropped during paint");
+        assert!(t0.elapsed() >= Duration::from_millis(2));
+        assert!(super::input_wait_stats().0 > before);
+        holder.join().expect("holder");
+    }
+
+    #[test]
+    fn input_callback_refuses_same_thread_reentry() {
+        use std::time::Duration;
+
+        let slot: Mutex<&'static mut dyn Mod> = Mutex::new(leaked());
+        let outer = super::dispatch_wait(&slot, Duration::from_millis(10), |_| {
+            assert!(
+                super::dispatch_wait(&slot, Duration::from_millis(10), |_| ()).is_none(),
+                "reentrant input callback on same thread must be refused immediately"
+            );
+            9_u8
+        });
+        assert_eq!(outer, Some(9));
     }
 }

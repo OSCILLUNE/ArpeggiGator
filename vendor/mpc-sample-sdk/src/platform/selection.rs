@@ -5,24 +5,17 @@
 //! the sample's own geometry.  A stale pointer anywhere in that chain means "no
 //! sample", never a guess.
 
+use crate::firmware;
 use crate::image;
 
-/// The Sample page's vtable, as an offset from the image base.
+/// The Sample page's vtable, as an offset from the image base (1.3.0.12 reference).
 pub const SCREEN_VTABLE: usize = 0x6e2_12a0;
-/// `[screen + 0x178]` is the page's binding.
-const SCREEN_BINDING: usize = 0x178;
 /// `[binding + 0x60]` is the state the instrument lives in.
 const BINDING_STATE: usize = 0x60;
-/// `[state + 0x22e8]` is the layer list.
-const STATE_LAYERS: usize = 0x22e8;
 /// `[layers + 0x4a8]` is the selected sample.
 const LAYERS_SAMPLE: usize = 0x4a8;
 /// `[sample + 0x130]` is its metadata block.
 const SAMPLE_METADATA: usize = 0x130;
-/// The app's "is this page showing a sample" predicate.
-const PAGE_HAS_SAMPLE: usize = 0x112_fd50;
-/// `[state + 0x2310]` is the app's program object.
-const STATE_PROGRAM: usize = 0x2310;
 /// Shortest and longest sample rate the app accepts.
 const RATE_RANGE: core::ops::RangeInclusive<u32> = 8_000..=192_000;
 
@@ -64,10 +57,11 @@ pub fn page_state(screen: usize) -> Option<usize> {
     if screen == 0 {
         return None;
     }
-    if image::read_pointer(screen)? != image::base() + SCREEN_VTABLE {
+    let offsets = firmware::active_offsets()?;
+    if image::read_pointer(screen)? != image::base() + offsets.sample_page_vtable {
         return None;
     }
-    let binding = image::read_pointer(screen.checked_add(SCREEN_BINDING)?)?;
+    let binding = image::read_pointer(screen.checked_add(offsets.page_binding)?)?;
     image::read_pointer(binding.checked_add(BINDING_STATE)?)
 }
 
@@ -80,13 +74,14 @@ pub fn page_state(screen: usize) -> Option<usize> {
 /// or a page destroyed after recording is still a valid native page.
 #[must_use]
 pub unsafe fn current(screen: usize) -> Option<Selection> {
+    let offsets = firmware::active_offsets()?;
     let state = page_state(screen)?;
-    // SAFETY: `image::base() + PAGE_HAS_SAMPLE` is the page's own predicate and `screen`
+    // SAFETY: `image::base() + offsets.chop_predicate` is the page's own predicate and `screen`
     // is a Sample page.
-    if unsafe { image::int_of_pointer(image::base() + PAGE_HAS_SAMPLE, screen) } == 0 {
+    if unsafe { image::int_of_pointer(image::base() + offsets.chop_predicate, screen) } == 0 {
         return None;
     }
-    let layers = image::read_pointer(state.checked_add(STATE_LAYERS)?)?;
+    let layers = image::read_pointer(state.checked_add(offsets.state_layers)?)?;
     let sample = image::read_pointer(layers.checked_add(LAYERS_SAMPLE)?)?;
     let metadata = image::read_pointer(sample.checked_add(SAMPLE_METADATA)?)?;
     let channels = u16::try_from(image::read_u32(metadata)? & 0xffff).ok()?;
@@ -108,7 +103,8 @@ pub unsafe fn current(screen: usize) -> Option<Selection> {
 /// The program object behind a page state, or `None`.
 #[must_use]
 pub fn program(state: usize) -> Option<usize> {
-    image::read_pointer(state.checked_add(STATE_PROGRAM)?).filter(|program| *program != 0)
+    let offsets = firmware::active_offsets()?;
+    image::read_pointer(state.checked_add(offsets.state_program)?).filter(|program| *program != 0)
 }
 
 impl Selection {

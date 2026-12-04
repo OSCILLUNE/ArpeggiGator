@@ -4,7 +4,7 @@
 Read-only. Never deploys, never touches a VM or the physical MPC, never
 modifies build/. Usage: python3 scripts/verify-v070.py [path/to/package.zip]
 
-Writes docs/VP-0.0.7.0-VERIFY-OUTPUT.md with each check marked PASS/FAIL.
+Writes a temporary verification report under the system temp directory.
 Exit 0 only when all 20 checks pass.
 """
 from __future__ import annotations
@@ -14,14 +14,16 @@ import pathlib
 import re
 import shutil
 import subprocess
+import tempfile
 import sys
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PKG = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "build/arpeggigator.zip"
 GUARD = "44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f"
-HANDOFF_NAME = "HANDOFF-BEFORE-CARD-INSERT-0.0.7.12.md"
-OUT = ROOT / "docs/VP-0.0.7.0-VERIFY-OUTPUT.md"
+GUARD_14 = "2b1ce171e951c90bf08cf375d7db9065f1782745b07a436bb2d22fdaabba0af0"
+HANDOFF_NAME = "HANDOFF-BEFORE-CARD-INSERT-0.1.2.1.md"
+OUT = pathlib.Path(tempfile.gettempdir()) / "verify-v0121-output.md"
 
 lines: list[str] = []
 results: list[tuple[int, str, bool, str]] = []
@@ -68,10 +70,10 @@ with zipfile.ZipFile(PKG) as z:
     entries = {i.filename: z.read(i) for i in z.infolist()}
     names = set(entries)
 
-# 2 — runtime files
+# 2 — runtime files (1.3 autorun/ 5 files + 1.4 root autorun.sh)
 need = {"autorun/arpeggigator.so", "autorun/autorun.sh", "autorun/autorun.json",
-        "autorun/autorun.check", "autorun/pads-off.sh"}
-check(2, "5 runtime files in package", need <= names,
+        "autorun/autorun.check", "autorun/pads-off.sh", "autorun.sh"}
+check(2, "6 runtime files in package (autorun/ + 1.4 root autorun.sh)", need <= names,
       "present: " + ", ".join(sorted(need & names)) + "; missing: " + ", ".join(sorted(need - names)))
 
 with zipfile.ZipFile(PKG) as z:
@@ -92,14 +94,18 @@ sdk_build = (ROOT / "vendor/mpc-sample-sdk/build-mod.sh").read_text()
 build_sh = (ROOT / "scripts/build.sh").read_text()
 autorun = entries["autorun/autorun.sh"].decode()
 
-# 5 — guard literal is passed by the wrapper; the SDK only consumes --firmware-sha256
-check(5, "Firmware guard in scripts/build.sh and --firmware-sha256 in SDK",
-      GUARD in build_sh and "--firmware-sha256" in sdk_build,
-      "scripts/build.sh contains the full hash; SDK declares --firmware-sha256")
+root_autorun = entries["autorun.sh"].decode()
 
-# 6 — guard in autorun
-check(6, "Firmware guard in autorun.sh before cp", GUARD in autorun and
-      autorun.index(GUARD) < autorun.index("cp "), "FW=... || exit 0 before cp")
+# 5 — guard literals passed by wrapper for both 1.3.0.12 and 1.4.0.8
+check(5, "Dual firmware guards in scripts/build.sh and --firmware-sha256 in SDK",
+      GUARD in build_sh and GUARD_14 in build_sh and "--firmware-sha256" in sdk_build,
+      "scripts/build.sh contains both 1.3 and 1.4 guards; SDK declares --firmware-sha256")
+
+# 6 — guards before cp in BOTH autorun/autorun.sh and root autorun.sh
+check(6, "Dual firmware guards in autorun/autorun.sh and root autorun.sh before cp",
+      GUARD in autorun and GUARD_14 in autorun and autorun.index(GUARD) < autorun.index("cp ") and autorun.index(GUARD_14) < autorun.index("cp ")
+      and GUARD in root_autorun and GUARD_14 in root_autorun and root_autorun.index(GUARD) < root_autorun.index("cp ") and root_autorun.index(GUARD_14) < root_autorun.index("cp "),
+      "1.3 + 1.4 guards before cp in both scripts")
 
 # 7 — autorun.check
 j = entries["autorun/autorun.json"]
@@ -111,24 +117,26 @@ check(7, "autorun.check consistency", stored == expected,
 
 # 8 — pads-off identical
 repo_pads = (ROOT / "scripts/pads-off.sh").read_bytes()
-check(8, "pads-off.sh identical to repo", entries["autorun/pads-off.sh"] == repo_pads,
+check(8, "pads-off.sh identical to repo", entries.get("autorun/pads-off.sh") == repo_pads,
       sha(repo_pads))
 
-# 9 — ExecStopPost
-check(9, "ExecStopPost drop-in installed",
-      "zz-arpeggigator-pads-off.conf" in autorun and "ExecStopPost=" in autorun,
+# 9 — ExecStopPost in both autorun scripts
+check(9, "ExecStopPost drop-in installed in autorun scripts",
+      "zz-arpeggigator-pads-off.conf" in autorun and "ExecStopPost=-/run/arpeggigator-pads-off.sh" in autorun
+      and "zz-arpeggigator-pads-off.conf" in root_autorun and "ExecStopPost=-/run/arpeggigator-pads-off.sh" in root_autorun,
       "ExecStopPost=-/run/arpeggigator-pads-off.sh")
 
-# 10 — only /run writes
-writes = re.findall(r"(?:>|>>|cp |printf )[^\n]*", autorun)
+# 10 — only /run writes in both autorun scripts
+both_scripts = autorun + "\n" + root_autorun
+writes = re.findall(r"(?:>|>>|cp |printf )[^\n]*", both_scripts)
 bad = [w for w in writes if re.search(r"/etc|/data|/content|/factory|/usr|/opt", w)]
 check(10, "Autorun writes only to /run", not bad,
       "no writes outside /run" if not bad else f"FORBIDDEN: {bad}")
 
-# 11 — no persistent mount/remount
+# 11 — no persistent mount/remount in both autorun scripts
 check(11, "No filesystem repair/remount",
-      "remount" not in autorun and "mount " not in autorun and "chattr" not in autorun,
-      "no mount/remount/chattr in autorun.sh")
+      "remount" not in both_scripts and "mount " not in both_scripts and "chattr" not in both_scripts,
+      "no mount/remount/chattr in autorun scripts")
 
 # 12 — diag log volatile
 diag = (ROOT / "src/diag.rs").read_text()
@@ -157,16 +165,17 @@ srcmods = sorted(p.stem for p in (ROOT / "src").glob("*.rs") if p.stem != "lib")
 check(16, "All source modules linked", set(srcmods) <= set(mods),
       f"{len(srcmods)} files, {len(mods)} mod declarations; missing: {sorted(set(srcmods)-set(mods))}")
 
-# 17 — version
+# 17 — manifest version 0.0.7-4 + UI VERSION_LABEL v0.1.2.1
 ct = (ROOT / "Cargo.toml").read_text()
 cl = (ROOT / "Cargo.lock").read_text()
-check(17, "Version 0.0.7-4 in manifests", "0.0.7-4" in ct and "0.0.7-4" in cl,
-      "Cargo.toml + Cargo.lock")
+splash = (ROOT / "src/splash.rs").read_text()
+check(17, "Version 0.0.7-4 in manifests and v0.1.2.1 UI label",
+      "0.0.7-4" in ct and "0.0.7-4" in cl and 'VERSION_LABEL: &str = "v0.1.2.1"' in splash,
+      "Cargo.toml + Cargo.lock = 0.0.7-4; splash VERSION_LABEL = v0.1.2.1")
 
 # 18 — stage gates off
 check(18, "Stage gates DISABLED",
-      "stage-arp-only" not in open(ROOT / "scripts/build.sh").read().replace("--features", "")
-      or "native-audio" in open(ROOT / "scripts/build.sh").read(),
+      "stage-arp-only" not in build_sh and "stage-melody-only" not in build_sh and "native-audio" in build_sh,
       "build.sh sets only MPC_MOD_FEATURES=native-audio")
 
 # 19 — vendor SDK matches git

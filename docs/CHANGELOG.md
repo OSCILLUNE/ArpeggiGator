@@ -1,39 +1,38 @@
 # Changelog
 
-## 0.1.1.3 - latest / default
+## 0.1.2.1 - latest / default
+
+- **Universal dual-firmware release (`1.4.0.8` + `1.3.0.12`):** single package (one `.zip` and one `.so`) supporting both AKAI MPC Sample firmware **1.4.0.8** (guard `2b1ce171e951c90bf08cf375d7db9065f1782745b07a436bb2d22fdaabba0af0`) and **1.3.0.12** (guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f`) with runtime firmware detection in `native-audio`.
+- **Dual SD-card autorun & cleanup:** 8-entry ZIP includes both `autorun/autorun.sh` (`1.3.0.12`) and root `autorun.sh` (`1.4.0.8` Developer Mode), `autorun/arpeggigator.so`, `autorun/autorun.json`, recomputed `autorun/autorun.check` (`d203f4f619dc2ad2a1f6fed8a39fe9c5dcc15e1ea4703b838cd91cd307e546dc`), `autorun/pads-off.sh` (`a27f155b45a7c7cfeddf37f7e1c37afe0c9244f32b75d71b526e1a41bb3046f9`), `/run/systemd/system/ac50.service.d/zz-arpeggigator-pads-off.conf` (`ExecStopPost=-/run/arpeggigator-pads-off.sh`), and `HANDOFF-BEFORE-CARD-INSERT-0.1.2.1.md`. All runtime writes stay strictly inside volatile `/run`.
+- **Firmware-aware UI & input/display fixes:** in **Off**, `SHIFT + B2` displays `v0.1.2.1` (`VERSION_LABEL`) and `SHIFT + B3` displays `FW 1.3.0.12` or `FW 1.4.0.8`; non-blocking `WouldBlock` handling with `with_mod_input`, event filtering (`value != 0`), 25 ms frame pacing, diagnostic ticks moved outside `on_paint`, `btn_to=0`, and clean 16 Levels / Trim native pad LED restoration.
+- **Manifest version note:** `Cargo.toml` and `Cargo.lock` keep package version `0.0.7-4`; UI label and release artifacts are `v0.1.2.1`. License remains `GPL-3.0-only` (vendored `vendor/mpc-sample-sdk/LICENSE` unchanged MIT); contact `ArpeggiGator@proton.me`.
+- **Verification:** `205 passed / 0 failed` unit tests (`cargo test --all-targets --locked`), `114 + 1` SDK tests, `20/20` integrity and safety checks (`scripts/verify-v070.py`), QA verification across both `1.3.0.12` and `1.4.0.8` emulators (`130x` automated runs, `30 fps`, audio, `5 min` stability), and confirmed working on physical AKAI MPC Sample hardware.
+- **Artifacts (exact 8-entry ZIP + emulator `.so`):**
+  - `arpeggigator-v0.1.2.1.zip` (`356,598` bytes, SHA-256 `8dc93dbb8f487ce78c47e887f5c94a6d733781a03bd53927da1bc063201e31cc`) — extract **all** files directly to SD card root.
+  - `arpeggigator-v0.1.2.1-lab.so` (`677,512` bytes, SHA-256 `772910c98267d16c10a94602107585fdda245e8d6cd677e31788f59c21fd69cc`) — emulator / QA-DEV only (not for SD cards).
+
+## 0.1.1.3 - previous (1.3.0.12 only)
 
 - New ninth engine, BOMBARDINO, added to `EngineMode`; selectable with SHIFT+DATA as `0/9...9/9`.
 - Documentation: mode name `ARP` renamed to `ARPEGGIATOR`; historical changelog entries keep the original `ARP` wording.
-- Approved panel and visual changes: (1) panel layout (HOLD y=133, HOLD OFF y=147, SHIFT+DATA MENU y=163 with font 10); (2) comet (wide head, four phases, HELP! only on an active pad); (3) T-REX B3 (`TrexDanger` LOW/MED/HIGH/EXTREME, immediately audible, rotator cue withdrawn); (4) B2 version label `v0.1.1.3`.
+- Panel and visual updates: panel layout (HOLD y=133, HOLD OFF y=147, SHIFT+DATA MENU y=163 with font 10); comet (wide head, four phases, HELP! only on an active pad); T-REX B3 (`TrexDanger` LOW/MED/HIGH/EXTREME, immediately audible, rotator cue withdrawn); B2 version label `v0.1.1.3`.
 - BOMBARDINO animation and audio: large jaw, 45-degree front view, four-phase propellers, 40 ms vortex, smoke, cords-free bombs, HOLD freezes animation; B2 `TAXI/CLIMB/CRUISE/AFTERBR`, B3 `GLIDE/BANK/LOOP/PULLUP`, offsets `0..7`.
 - Right-frame palette updated: `METAL_DARK 0xff465463`, orange frame/title `0xffffc04d`, `PULSE 0xff8bd044`, `SUB 0xff87ceeb`, `PROP_BLADE 0xff253040`, green `SKIN` frame, yellow `RATE 0xfff8ca69`, grey B1 background with orange text and frame.
-- Verification: `201 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
-- Artifact SHA-256: `arpeggigator-v0.1.1.3.zip` = `17e24806703a44ebf01475ade039b46fcc6bdc16f25d91a99555e54069b85bfb`; `arpeggigator-v0.1.1.3-lab.so` = `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064`. Both ZIP listings contain exactly six entries under `autorun/`.
-- Delivery: the ZIP is the ready-to-use SD-card package (unzip, copy `autorun/` to the card); the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.1.1.3` are **not yet published**; no HTTP availability is claimed.
+- Verification: `201 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib` (**1.3.0.12 only**).
+- Artifact SHA-256: `arpeggigator-v0.1.1.3.zip` = `5571902cc63d192ab8ea655c14be49d995465b7c5ebdc42686f95b49643e747d`; `arpeggigator-v0.1.1.3-lab.so` = `4c5ab3d1272d02e67ffca714aaeddb171075bda2e89b59696c84314a829af064`.
+- Delivery: the ZIP is the ready-to-use SD-card package for 1.3.0.12; the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.1.1.3` are published.
 
-## 0.0.7.12 - stable
+## 0.0.7.12 - stable (1.3.0.12 only)
 
 - Verified build of the 0.0.7.x line, keeping the native-audio SD-card package and the firmware 1.3.0.12 guard.
 - Verification: `116 passed / 0 failed` with `--no-default-features --lib` and with `--features native-audio --lib`.
-- Artifact SHA-256: `arpeggigator-v0.0.7.12.zip` = `f43bd10631b4e926138eb3d19819fdaa83b1f97cdf480af027ee83e4b6a56e9f`; `arpeggigator-v0.0.7.12-lab.so` = `054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c`. Both ZIP listings contain exactly six entries under `autorun/`.
-- Delivery: the ZIP is the ready-to-use SD-card package (unzip, copy `autorun/` to the card); the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.0.7.12` are **not yet published**; no HTTP availability is claimed.
-
-## 0.0.7.4 - legacy
-
-- Fix: restore native pad LEDs when leaving 16 Levels / Sample for MUTE. The previous code forced all 16 pads to black via `extinguish_pads()`; the mod now calls `lighting::restore_pad_rgbs()`, which re-sends the MPC's remembered native colours. Pads of active tracks no longer go dark in the MUTE view.
-- Added unit test `mutator_mute_sample_pad_lighting_restoration`; the full suite passes 88/88.
-- Verified on the DEV/QA emulators and on physical AKAI MPC Sample hardware (firmware 1.3.0.12).
+- Artifact SHA-256: `arpeggigator-v0.0.7.12.zip` = `c066f1214d4acd80473af7229d9a9030491a7461ca0e00f02957dd8395d98e2a`; `arpeggigator-v0.0.7.12-lab.so` = `054a1a7fdc8bda7e325a34d610bec3d703e6a54fed1695fda58a0d5ffe7f204c`.
+- Delivery: the ZIP is the ready-to-use SD-card package for 1.3.0.12; the `.so` is supplied separately for emulator / QA-DEV. Release and tag `v0.0.7.12` are published.
 
 ## 0.0.7.3
 
 - Fix: dashboard refresh and stale-frame cleanup after STOP (code 81) in 16 Levels - prevents the LCD from freezing on the last frame and removes leftover overlay artefacts.
 - Verified on the DEV/QA emulators and confirmed stable on physical AKAI MPC Sample hardware (30-60 min test session).
-
-## 0.0.7.2
-
-- Cosmetic caption fixes: `ACORDATOR` to `ACCORDATOR`, `MODE: ACORD` to `MODE: ACCORD`, and removal of the duplicated freeze suffix in the MUTATOR panel (`SUBTLE FRZ OFF FRZ: OFF` to `SUBTLE FRZ:OFF`).
-- Captions moved into testable constants/functions; unit tests added.
-- All public surfaces updated (README, manual, GitHub Pages) to the new names. No changes to audio, `Playback`, drop-ins or the firmware guard.
 
 ## 0.0.7.1
 
@@ -50,7 +49,6 @@
 - Added a stop flag for the read-only BPM monitor and a best-effort teardown in `Drop` (stop worker, panic the note state, extinguish pads). Committed firmware hooks cannot be unmapped by the SDK and are gone after the MPC restarts.
 - Physical-safety contract: autorun copies the module to volatile `/run` and installs only `/run` systemd drop-ins with `ExecStopPost` pad cleanup. No change is made under `/etc`, `/data`, `/content` or `/factory`. The console returns to its pre-insertion state after a restart; pulling the card without a restart leaves the running mod loaded until power cycle.
 - `scripts/verify-v070.py` performs 20 explicit PASS/FAIL integrity and safety checks; the verifier report records the results.
-- Full provenance table (source file -> package entry -> SHA-256) and line-by-line hardware-safety analysis are recorded in the project's verification documents.
 
 ## 0.0.6.0 UI fixes (0.0.1)
 
@@ -66,8 +64,8 @@
 - MUTATOR: SHIFT+B3 toggles freeze; the caption reports `FRZ ON` / `FRZ OFF`, and the freeze state reaches both audio playback paths. The state is also visible as `FRZ:ON/OFF` in the overlay and `frz=` in the heartbeat.
 - Added rotating diagnostics: atomics on the audio path, one line per second on journal plus `/tmp/arpeggigator-6-events.log` (4 files x 128 KiB). Heartbeat includes `mode/en/hold/l16/frz` and a startup-anchored `idle_ms`.
 - The single-STOP-in-HOLD change was tested and reverted as a regression; STOP keeps v0.0.4.9 semantics.
-- Stage-specific feature gates `stage-arp-only` / `stage-melody-only` remain declared but are NOT enabled in the final build.
-- Deferred: `map_surface_pad`, `PANIC_COUNT`, and the unload-time voice cleanup (see the live handoff).
+- Staging-only feature gates `stage-arp-only` / `stage-melody-only` remain declared but are NOT enabled in the final build.
+- Deferred: `map_surface_pad`, `PANIC_COUNT`, and the unload-time voice cleanup.
 
 ## 0.0.4.9
 
@@ -147,5 +145,5 @@
 
 ## License note
 
-- ArpeggiGator itself is licensed under **GPL-3.0**, expressed as `GPL-3.0-only`; the full text is in `LICENSE` and is unchanged.
-- The vendored upstream file `vendor/mpc-sample-sdk/LICENSE` is an **MIT** license belonging to the upstream SDK (Copyright (c) 2026 Jakub Kolcar). It is mentioned here for clarity and is **left unchanged**: this release does not copy, edit or relicense that file.
+- ArpeggiGator itself is licensed under **GPL-3.0**, expressed as `GPL-3.0-only`; the full text is in `LICENSE`, which is unchanged.
+- The vendored upstream file `vendor/mpc-sample-sdk/LICENSE` is an **MIT** license belonging to the upstream SDK (Copyright (c) 2026 Jakub Kolcar). It is mentioned here for clarity and is **left unchanged**: it is not copied, edited or relicensed.

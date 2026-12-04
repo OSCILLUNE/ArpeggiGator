@@ -4,6 +4,7 @@
 //! helpers instead of raw pointer arithmetic in the glue.  The offsets are the
 //! reverse-engineered ones and change with the firmware.
 
+use crate::firmware;
 use crate::image;
 
 /// `[sample + 0x130]` is the sample's metadata block.
@@ -190,9 +191,6 @@ pub fn geometry(sample: usize) -> Option<(u32, u16, u32)> {
     Some((frames, channels, rate))
 }
 
-// The app's Temporary Samples service and one native seed for Extract.
-const BUILD_SAMPLE: usize = 0x01df_4ac0;
-const RELEASE_SHARED: usize = 0x0123_bca0;
 /// One and a half seconds at 44.1 kHz: the longest synth take must fit inside
 /// the seed, because Extract's range may not exceed the source sample.
 const SEED_FRAMES: u32 = 66_150;
@@ -230,9 +228,11 @@ impl Seed {
 }
 impl Drop for Seed {
     fn drop(&mut self) {
-        if self.owner != 0 {
+        if self.owner != 0
+            && let Some(offsets) = firmware::active_offsets()
+        {
             // SAFETY: the builder returned one owning shared reference; this releases it exactly once.
-            unsafe { image::void_of_pointer(image::base() + RELEASE_SHARED, self.owner) };
+            unsafe { image::void_of_pointer(image::base() + offsets.release_shared, self.owner) };
         }
     }
 }
@@ -259,6 +259,7 @@ fn build_seed() -> Option<Seed> {
     if context == 0 {
         return None;
     }
+    let offsets = firmware::active_offsets()?;
     #[cfg(target_arch = "aarch64")]
     {
         let audio = vec![0.0_f32; SEED_FRAMES as usize * 2];
@@ -266,8 +267,8 @@ fn build_seed() -> Option<Seed> {
         let end = start + audio.len() * size_of::<f32>();
         let vector = [start, end, end];
         let mut pair = [0_usize; 2];
-        let address = image::base() + BUILD_SAMPLE;
-        // SAFETY: this is the 1.3.0.12 C++ builder. Its nontrivial return uses x8;
+        let address = image::base() + offsets.build_sample;
+        // SAFETY: this is the verified C++ builder. Its nontrivial return uses x8;
         // the audio/vector live throughout the call and the builder copies them.
         unsafe {
             core::arch::asm!("blr {func}", func = in(reg) address, in("x0") context,
@@ -287,7 +288,7 @@ fn build_seed() -> Option<Seed> {
     }
     #[cfg(not(target_arch = "aarch64"))]
     {
-        let _ = BUILD_SAMPLE;
+        let _ = offsets.build_sample;
         None
     }
 }

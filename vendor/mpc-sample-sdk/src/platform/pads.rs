@@ -4,22 +4,11 @@
 //! and after it runs an extraction: the difference is the only reliable signal
 //! that the app actually assigned the sample.
 
+use crate::firmware;
 use crate::image;
 
-/// The app's "count free pads" entry, as an offset into the program object's
-/// vtable call.
-const FREE_PAD: usize = 0x286_dd00;
-/// The app's "is this pad state busy" entry.
-const PAD_BUSY: usize = 0x280_47b0;
-/// `[program + 0x2808]` is the first pad state, `+0x2810` the last.
-const PAD_STATES: usize = 0x2808;
 /// The app never has more pads than this.
 const MAX_PADS: usize = 128;
-/// `[surface + 0x2808]` is the first pad state, `+0x2810` the last.
-const SURFACE_PADS: usize = 0x2808;
-const SURFACE_PADS_END: usize = 0x2810;
-/// `[pad state + 0x22e8]` is the layer list, `[layers + 0x4a8]` its sample.
-const STATE_LAYERS: usize = 0x22e8;
 const LAYER_SAMPLE: usize = 0x4a8;
 /// `InstrumentLayer::active`, confirmed in the firmware's native serializer.
 const LAYER_ACTIVE: usize = 0xb18;
@@ -31,9 +20,26 @@ const LAYER_ACTIVE: usize = 0xb18;
 /// `program` must be the live program object on its owning UI thread.
 #[must_use]
 pub unsafe fn free_count(program: usize) -> i32 {
-    // SAFETY: `base + FREE_PAD` is the entry the app itself calls with its
-    // program object, and the caller guarantees the object.
-    unsafe { image::int_of_pointer(image::base() + FREE_PAD, program) }
+    let Some(offsets) = firmware::active_offsets() else {
+        return -1;
+    };
+    if offsets.free_pad_returns_struct {
+        // SAFETY: `base + offsets.free_pad` returns `{u32 index; u8 found}` in x0 on 1.4.0.8.
+        let function: unsafe extern "C" fn(usize) -> u64 =
+            unsafe { core::mem::transmute(image::base() + offsets.free_pad) };
+        // SAFETY: caller guarantees the live program on its owning UI thread.
+        let packed = unsafe { function(program) };
+        let found = ((packed >> 32) & 0xff) != 0;
+        if found {
+            i32::try_from(packed as u32).unwrap_or(-1)
+        } else {
+            -1
+        }
+    } else {
+        // SAFETY: `base + offsets.free_pad` is the entry the app itself calls with its
+        // program object, and the caller guarantees the object.
+        unsafe { image::int_of_pointer(image::base() + offsets.free_pad, program) }
+    }
 }
 
 /// Whether a known program has at least `required` free pads.
@@ -62,10 +68,13 @@ pub unsafe fn has_room(program: Option<usize>, required: usize) -> bool {
 /// `program` must be the live program object on its owning UI thread.
 #[must_use]
 pub unsafe fn free_estimate(program: usize) -> usize {
-    let Some(first) = image::read_pointer(program + PAD_STATES) else {
+    let Some(offsets) = firmware::active_offsets() else {
         return 0;
     };
-    let Some(last) = image::read_pointer(program + PAD_STATES + 8) else {
+    let Some(first) = image::read_pointer(program + offsets.pad_states) else {
+        return 0;
+    };
+    let Some(last) = image::read_pointer(program + offsets.pad_states + 8) else {
         return 0;
     };
     if first == 0 || last < first {
@@ -82,8 +91,8 @@ pub unsafe fn free_estimate(program: usize) -> usize {
             continue;
         }
         // SAFETY: the caller supplied the live program, and `state` is read out
-        // of its own pad table; `base + PAD_BUSY` is the app's own predicate.
-        let busy = unsafe { image::int_of_pointer(image::base() + PAD_BUSY, state) };
+        // of its own pad table; `base + offsets.pad_busy` is the app's own predicate.
+        let busy = unsafe { image::int_of_pointer(image::base() + offsets.pad_busy, state) };
         if busy == 0 {
             free += 1;
         }
@@ -96,8 +105,9 @@ fn layer_for_pad(surface: usize, pad: i32) -> Option<usize> {
     if surface == 0 {
         return None;
     }
-    let array = image::read_pointer(surface.checked_add(SURFACE_PADS)?)?;
-    let end = image::read_pointer(surface.checked_add(SURFACE_PADS_END)?)?;
+    let offsets = firmware::active_offsets()?;
+    let array = image::read_pointer(surface.checked_add(offsets.surface_pads)?)?;
+    let end = image::read_pointer(surface.checked_add(offsets.surface_pads_end)?)?;
     if array == 0 || end < array {
         return None;
     }
@@ -109,7 +119,7 @@ fn layer_for_pad(surface: usize, pad: i32) -> Option<usize> {
     if state == 0 {
         return None;
     }
-    image::read_pointer(state.checked_add(STATE_LAYERS)?)
+    image::read_pointer(state.checked_add(offsets.state_layers)?)
 }
 
 /// The pad whose state is `state`, read through the surface's own tables.
@@ -122,8 +132,9 @@ pub fn pad_for_state(surface: usize, state: usize) -> Option<i32> {
     if surface == 0 || state == 0 {
         return None;
     }
-    let array = image::read_pointer(surface.checked_add(SURFACE_PADS)?)?;
-    let end = image::read_pointer(surface.checked_add(SURFACE_PADS_END)?)?;
+    let offsets = firmware::active_offsets()?;
+    let array = image::read_pointer(surface.checked_add(offsets.surface_pads)?)?;
+    let end = image::read_pointer(surface.checked_add(offsets.surface_pads_end)?)?;
     if array == 0 || end < array {
         return None;
     }
@@ -146,8 +157,9 @@ pub fn pad_for_sample(surface: usize, sample: usize) -> Option<i32> {
     if surface == 0 || sample == 0 {
         return None;
     }
-    let array = image::read_pointer(surface.checked_add(SURFACE_PADS)?)?;
-    let end = image::read_pointer(surface.checked_add(SURFACE_PADS_END)?)?;
+    let offsets = firmware::active_offsets()?;
+    let array = image::read_pointer(surface.checked_add(offsets.surface_pads)?)?;
+    let end = image::read_pointer(surface.checked_add(offsets.surface_pads_end)?)?;
     if array == 0 || end < array {
         return None;
     }
@@ -202,7 +214,8 @@ pub unsafe fn set_layer_active(surface: usize, pad: i32, active: bool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{FREE_PAD, MAX_PADS, PAD_BUSY, PAD_STATES, has_room};
+    use super::{MAX_PADS, has_room};
+    use crate::firmware::FW13_OFFSETS;
 
     #[test]
     fn an_unknown_program_has_no_proven_room() {
@@ -215,9 +228,9 @@ mod tests {
 
     #[test]
     fn the_offsets_are_the_documented_ones() {
-        assert_eq!(FREE_PAD, 0x286_dd00);
-        assert_eq!(PAD_BUSY, 0x280_47b0);
-        assert_eq!(PAD_STATES, 0x2808);
+        assert_eq!(FW13_OFFSETS.free_pad, 0x286_dd00);
+        assert_eq!(FW13_OFFSETS.pad_busy, 0x280_47b0);
+        assert_eq!(FW13_OFFSETS.pad_states, 0x2808);
         assert_eq!(MAX_PADS, 128);
     }
 }

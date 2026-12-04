@@ -1,13 +1,11 @@
 //! Native silent sample borrowing for Extract.
 
+use crate::firmware;
 use crate::image;
 use crate::platform::{control, pads, sample, selection};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 mod layout {
-    pub(super) const SURFACE_PAD_LIST: usize = 0x2808;
-    pub(super) const SURFACE_PAD_LIST_END: usize = 0x2810;
-    pub(super) const STATE_LAYERS: usize = 0x22e8;
     pub(super) const LAYERS_SAMPLE: usize = 0x4a8;
     pub(super) const HOLDER_FROM_SAMPLE: usize = 0x4b0 - LAYERS_SAMPLE;
 }
@@ -102,9 +100,12 @@ fn clear_borrow() -> (usize, bool) {
 /// Record only pads whose empty state can be read before borrowing.
 fn capture_empty_pads(borrow: &mut Borrow, surface: usize) {
     borrow.empty.fill(false);
+    let Some(offsets) = firmware::active_offsets() else {
+        return;
+    };
     let (Some(first), Some(end)) = (
-        image::read_pointer(surface + layout::SURFACE_PAD_LIST),
-        image::read_pointer(surface + layout::SURFACE_PAD_LIST_END),
+        image::read_pointer(surface + offsets.surface_pads),
+        image::read_pointer(surface + offsets.surface_pads_end),
     ) else {
         return;
     };
@@ -121,7 +122,7 @@ fn capture_empty_pads(borrow: &mut Borrow, surface: usize) {
             *item = true;
             continue;
         }
-        let Some(layers) = image::read_pointer(state as usize + layout::STATE_LAYERS) else {
+        let Some(layers) = image::read_pointer(state as usize + offsets.state_layers) else {
             continue;
         };
         *item = image::read_u64(layers + layout::LAYERS_SAMPLE) == Some(0);
@@ -134,12 +135,13 @@ fn capture_empty_pads(borrow: &mut Borrow, surface: usize) {
 /// The screen and surface must remain live on the owning UI thread until cleanup.
 #[must_use]
 pub unsafe fn seed_provider(screen: usize) -> Option<(usize, u32)> {
+    let offsets = firmware::active_offsets()?;
     let mut borrow = borrow_state();
     if borrow.slot != 0 {
         return None;
     }
     let state = selection::page_state(screen)?;
-    let slot = image::read_pointer(state.checked_add(layout::STATE_LAYERS)?)?
+    let slot = image::read_pointer(state.checked_add(offsets.state_layers)?)?
         .checked_add(layout::LAYERS_SAMPLE)?;
     let old_sample = image::read_u64(slot)?;
     let old_holder = image::read_u64(slot + layout::HOLDER_FROM_SAMPLE)?;

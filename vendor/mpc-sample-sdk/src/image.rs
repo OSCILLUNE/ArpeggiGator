@@ -225,8 +225,9 @@ mod platform {
 
     /// Offset inside the stock app's text segment, used to recognise which
     /// loaded image is the app.  Any `PT_LOAD` that covers it belongs to firmware
-    /// 1.3.0.12.
-    const APP_PROBE_OFFSET: usize = 0x00b5_5b00;
+    /// either documented build. This identifies only a candidate image;
+    /// the loader must still authenticate it with the profile fingerprint.
+    const APP_PROBE_OFFSETS: [usize; 2] = [0x00b5_5b00, 0x00bc_a5c0];
 
     struct Search {
         base: Option<usize>,
@@ -264,7 +265,10 @@ mod platform {
             }
             let start = header.p_vaddr as usize;
             let end = start.saturating_add(header.p_memsz as usize);
-            if (start..end).contains(&APP_PROBE_OFFSET) {
+            if APP_PROBE_OFFSETS
+                .iter()
+                .any(|offset| (start..end).contains(offset))
+            {
                 search.base = Some(info.dlpi_addr as usize);
                 return 1;
             }
