@@ -162,14 +162,6 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 <td align="center" width="50%"><img src="docs/screens/qa13-v0.1.2.1-shift-fw13.png" width="100%" alt="v0.1.2.1 firmware 1.3.0.12 SHIFT readout"></td>
 <td align="center" width="50%"><img src="docs/screens/qa14-v0.1.2.1-shift-fw14.png" width="100%" alt="v0.1.2.1 firmware 1.4.0.8 SHIFT readout"></td>
 </tr>
-<tr>
-<td align="center" width="50%"><strong>v0.1.2.1 — ORBITATOR (1.3.0.12)</strong></td>
-<td align="center" width="50%"><strong>v0.1.2.1 — ORBITATOR (1.4.0.8)</strong></td>
-</tr>
-<tr>
-<td align="center" width="50%"><img src="docs/screens/qa13-v0.1.2.1-orbitator-shift.png" width="100%" alt="v0.1.2.1 ORBITATOR on 1.3.0.12"></td>
-<td align="center" width="50%"><img src="docs/screens/qa14-v0.1.2.1-orbitator-shift.png" width="100%" alt="v0.1.2.1 ORBITATOR on 1.4.0.8"></td>
-</tr>
 </table>
 
 </div>

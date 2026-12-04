@@ -145,8 +145,6 @@ Browsing is audition-safe: engine and audio do not change until pressing **DATA*
 
 - FW 1.3.0.12 SHIFT readout: `screens/qa13-v0.1.2.1-shift-fw13.png`
 - FW 1.4.0.8 SHIFT readout: `screens/qa14-v0.1.2.1-shift-fw14.png`
-- FW 1.3.0.12 ORBITATOR: `screens/qa13-v0.1.2.1-orbitator-shift.png`
-- FW 1.4.0.8 ORBITATOR: `screens/qa14-v0.1.2.1-orbitator-shift.png`
 - FW 1.3.0.12 / 1.4.0.8 post-stress Trim check: `screens/qa13-v0.1.2.1-post-stress-trim.png`, `screens/qa14-v0.1.2.1-post-stress-trim.png`
 
 ### Modes summary
