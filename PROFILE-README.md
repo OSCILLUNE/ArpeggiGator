@@ -44,9 +44,9 @@ firmware-guarded SD-card autorun with volatile `/run` runtime setup + `ExecStopP
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=mH8SURQ0RRU"><img src="https://i.ytimg.com/vi/mH8SURQ0RRU/hqdefault.jpg" alt="AUTOKRATOR - AKAI MPC SAMPLE 1.3 &amp; 1.4 Firmware Test with ArpeggiGator update v0.1.2.1" width="180"><br><sub>AUTOKRATOR - AKAI MPC SAMPLE 1.3 &amp; 1.4 Firmware Test w</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=AzDIfSVc5CU"><img src="https://i.ytimg.com/vi/AzDIfSVc5CU/hqdefault.jpg" alt="MPC Sample FIRMWARE 1.4 &amp; 1.3: ONE Mod, NINE Engines! - NEW ApreggiGator 0.1.2.1 for AKAI MPC SAMPLE" width="180"><br><sub>MPC Sample FIRMWARE 1.4 &amp; 1.3: ONE Mod, NINE Engines! </sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=-Br9-3fAZzo"><img src="https://i.ytimg.com/vi/-Br9-3fAZzo/hqdefault.jpg" alt="AKAI MPC Sample Firmware 1.4 + 1.3: NEW ArpeggiGator Mod Update! Now Works on BOTH Firmwares!" width="180"><br><sub>AKAI MPC Sample Firmware 1.4 + 1.3: NEW ArpeggiGator M</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=XHQnDvsmy7w"><img src="https://i.ytimg.com/vi/XHQnDvsmy7w/hqdefault.jpg" alt="ArpeggiGator v0.1.1.3 Akai MPC Sample Firmware MOD UPDATE! - Four New Engines!" width="180"><br><sub>ArpeggiGator v0.1.1.3 Akai MPC Sample Firmware MOD UPD</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 
