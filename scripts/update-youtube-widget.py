@@ -44,17 +44,19 @@ md.append("</tr></table>")
 md.append(END)
 md_block = "\n".join(md)
 
-html_lines = [START, '<section style="max-width:900px;margin:28px auto">',
-        f'<h2>Latest videos — <a href="{CHANNEL_URL}">OSCILLUNE on YouTube</a></h2>',
-        '<div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">']
+html_lines = [
+    START,
+    '<section id="videos" class="yt-widget" aria-labelledby="latest-videos">',
+    f'<h2 id="latest-videos">Latest videos — <a href="{CHANNEL_URL}">OSCILLUNE on YouTube</a></h2>',
+    '<div class="yt-grid">',
+]
 for vid, title in items:
     html_lines.append(
-        f'<a href="https://www.youtube.com/watch?v={vid}" style="text-decoration:none;color:inherit">'
-        f'<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="{html.escape(title, quote=True)}" width="260" '
-        f'style="border-radius:8px"><div style="font-size:13px;margin:6px 0 0">{html.escape(title[:70])}</div></a>'
+        f'<a class="yt-card" href="https://www.youtube.com/watch?v={vid}">'
+        f'<img src="https://i.ytimg.com/vi/{vid}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">'
+        f'<span class="yt-title">{html.escape(title)}</span></a>'
     )
-html_lines.append("</div></section>")
-html_lines.append(END)
+html_lines.extend(["</div></section>", END])
 html_block = "\n".join(html_lines)
 
 
