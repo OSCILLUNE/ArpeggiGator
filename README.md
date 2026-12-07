@@ -28,9 +28,9 @@
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
-<td align="center"><a href="https://www.youtube.com/watch?v=mH8SURQ0RRU"><img src="https://i.ytimg.com/vi/mH8SURQ0RRU/hqdefault.jpg" alt="AUTOKRATOR - AKAI MPC SAMPLE 1.3 &amp; 1.4 Firmware Test with ArpeggiGator update v0.1.2.1" width="180"><br><sub>AUTOKRATOR - AKAI MPC SAMPLE 1.3 &amp; 1.4 Firmware Test w</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=AzDIfSVc5CU"><img src="https://i.ytimg.com/vi/AzDIfSVc5CU/hqdefault.jpg" alt="MPC Sample FIRMWARE 1.4 &amp; 1.3: ONE Mod, NINE Engines! - NEW ApreggiGator 0.1.2.1 for AKAI MPC SAMPLE" width="180"><br><sub>MPC Sample FIRMWARE 1.4 &amp; 1.3: ONE Mod, NINE Engines! </sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=-Br9-3fAZzo"><img src="https://i.ytimg.com/vi/-Br9-3fAZzo/hqdefault.jpg" alt="AKAI MPC Sample Firmware 1.4 + 1.3: NEW ArpeggiGator Mod Update! Now Works on BOTH Firmwares!" width="180"><br><sub>AKAI MPC Sample Firmware 1.4 + 1.3: NEW ArpeggiGator M</sub></a></td>
+<td align="center"><a href="https://www.youtube.com/watch?v=PHN8SQx8KAM"><img src="https://i.ytimg.com/vi/PHN8SQx8KAM/hqdefault.jpg" alt="I Typed Linux Commands on Drum Pads - SampleTERM MOD for AKAI MPC Sample" width="180"><br><sub>I Typed Linux Commands on Drum Pads - SampleTERM MOD f</sub></a></td>
+<td align="center"><a href="https://www.youtube.com/watch?v=n2_qzu91D9s"><img src="https://i.ytimg.com/vi/n2_qzu91D9s/hqdefault.jpg" alt="AKAI MPC Sample MOD: Linux Terminal with Root Access - SampleTERM" width="180"><br><sub>AKAI MPC Sample MOD: Linux Terminal with Root Access -</sub></a></td>
+<td align="center"><a href="https://www.youtube.com/watch?v=T52krsVKHVw"><img src="https://i.ytimg.com/vi/T52krsVKHVw/hqdefault.jpg" alt="T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for Firmware 1.3 &amp; 1.4" width="180"><br><sub>T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for F</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 </div>
