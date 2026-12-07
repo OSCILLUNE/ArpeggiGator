@@ -33,6 +33,15 @@
 <td align="center"><a href="https://www.youtube.com/watch?v=T52krsVKHVw"><img src="https://i.ytimg.com/vi/T52krsVKHVw/hqdefault.jpg" alt="T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for Firmware 1.3 &amp; 1.4" width="180"><br><sub>T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for F</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
+
+## Also by OSCILLUNE: SampleTERM
+
+<a href="https://github.com/OSCILLUNE/SampleTERM#readme"><img src="https://oscillune.github.io/SampleTERM/assets/sampleterm-banner.webp" width="360" alt="SampleTERM by OSCILLUNE"></a>
+
+A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads. SampleTERM requires firmware **1.4.0.8** with official Developer Mode.
+
+[SampleTERM README ↗](https://github.com/OSCILLUNE/SampleTERM#readme) · [Project site and download ↗](https://oscillune.github.io/SampleTERM/)
+
 </div>
 
 [Installation](#installation) · [Interface](#interface-tree) · [Shortcuts](#shortcuts) · [Parameters](#parameters) · [Modes](#modes) · [Procedures](#procedures) · [Download](#download)

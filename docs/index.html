@@ -11,6 +11,11 @@ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}th,td{bor
 figure{margin:18px 0;text-align:center}figure img{max-width:100%;border:1px solid #ddd;border-radius:6px}figcaption{font-size:13px;color:#666;margin-top:4px}
 pre{background:#f5f5f5;padding:12px;border-radius:6px;overflow:auto}code{font-family:ui-monospace,monospace}
 a{color:#1f5f99}.badge{background:#eef3f8;padding:4px 8px;border-radius:4px;font-size:13px}
+
+.related-project{display:grid;grid-template-columns:minmax(0,20rem) minmax(0,1fr);align-items:center;gap:1.25rem;padding:1rem;background:#eef3f8;border:1px solid #d5e0ec;border-radius:.65rem}
+.related-project img{display:block;width:100%;height:auto;border-radius:.45rem}
+.related-project p{margin:.5rem 0}
+@media(max-width:42rem){.related-project{grid-template-columns:minmax(0,1fr)}.related-project img{max-width:23rem}}
 </style>
 </head>
 <body>
@@ -148,6 +153,19 @@ MPC Sample (firmware 1.4.0.8 / 1.3.0.12)
 <a href="https://www.youtube.com/watch?v=T52krsVKHVw" style="text-decoration:none;color:inherit"><img src="https://i.ytimg.com/vi/T52krsVKHVw/hqdefault.jpg" alt="T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for Firmware 1.3 &amp; 1.4" width="260" style="border-radius:8px"><div style="font-size:13px;margin:6px 0 0">T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for Firmware 1.3 &amp; 1.</div></a>
 </div></section>
 <!-- YT-WIDGET:END -->
+
+<section id="sampleterm" aria-labelledby="sampleterm-title">
+<h2 id="sampleterm-title">Also by OSCILLUNE: SampleTERM</h2>
+<div class="related-project">
+<a href="https://github.com/OSCILLUNE/SampleTERM#readme"><img src="/SampleTERM/assets/sampleterm-banner.webp" width="900" height="600" alt="SampleTERM by OSCILLUNE" loading="lazy" decoding="async"></a>
+<div>
+<p>A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads.</p>
+<p>SampleTERM requires <strong>firmware 1.4.0.8</strong> with official Developer Mode.</p>
+<p><a href="https://github.com/OSCILLUNE/SampleTERM#readme">SampleTERM README ↗</a> · <a href="https://oscillune.github.io/SampleTERM/">Project site and download ↗</a></p>
+</div>
+</div>
+</section>
+
 <h2>6. Download</h2>
 <p><strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong></p>
 <p>Three active versions are listed: <strong>v0.1.2.1</strong> (latest / default), <strong>v0.1.1.3</strong> (previous, 1.3.0.12 only) and <strong>v0.0.7.12</strong> (stable, 1.3.0.12 only). Each version has two artifacts: the SD-card <code>.zip</code> and the emulator library <code>.so</code> supplied separately for QA/DEV.</p>
