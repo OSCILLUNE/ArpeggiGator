@@ -1,0 +1,12 @@
+{
+  "name": "ArpeggiGator",
+  "kind": "mod",
+  "models": [
+    "mpc-sample"
+  ],
+  "firmware": "1.3.0.12, 1.4.0.8",
+  "summary": "Adds nine performance engines to the MPC Sample’s 16 Levels mode, including arpeggios, melodies, chords, and orbital patterns.",
+  "licence": "GPL-3.0",
+  "share": "page",
+  "homepage": "https://github.com/OSCILLUNE/ArpeggiGator#readme"
+}
