@@ -2,7 +2,9 @@
 
 <a href="https://oscillune.github.io/"><img src="docs/assets/oscillune-home.svg" alt="OSCILLUNE · Studio home" width="172" height="32"></a>
 
-<img src="assets/readme-user-banner.webp" alt="ArpeggiGator — original gator artwork in purple and gold" width="500">
+<a href="https://oscillune.github.io/ArpeggiGator/"><img src="assets/project-site.svg" alt="Open the ArpeggiGator project website" width="270" height="48"></a>
+
+<a href="https://oscillune.github.io/ArpeggiGator/"><img src="assets/readme-user-banner.webp" alt="ArpeggiGator — original gator artwork in purple and gold" width="500"></a>
 
 # ArpeggiGator 🐊
 

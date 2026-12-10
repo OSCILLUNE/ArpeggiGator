@@ -4,7 +4,7 @@
 
 **AKAI MPC Sample modding, arpeggiator tools and live techno jams.**
 
-[ArpeggiGator](https://github.com/OSCILLUNE/ArpeggiGator) · [Project website](https://oscillune.github.io/ArpeggiGator/) · [User Manual](https://oscillune.github.io/ArpeggiGator/user-manual.html) · [YouTube](https://www.youtube.com/@oscillune)
+[ArpeggiGator website](https://oscillune.github.io/ArpeggiGator/) · [Source code](https://github.com/OSCILLUNE/ArpeggiGator) · [User Manual](https://oscillune.github.io/ArpeggiGator/user-manual.html) · [YouTube](https://www.youtube.com/@oscillune)
 
 [♥ Sponsor on GitHub](https://github.com/sponsors/OSCILLUNE) · [☕ Ko-fi](https://ko-fi.com/arpeggigator)
 
