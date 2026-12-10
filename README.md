@@ -274,16 +274,6 @@ The first GIF shows the **1.4.0.8** Developer Mode and autorun prompts. On **1.3
 
 *Recorded in the MPC Sample emulator. Full-panel artwork: Virtual MPC Sample by orrpunk-art ([MIT license](docs/assets/quick-start/LICENSE-virtual-mpc-sample.txt)).*
 
-## Preview
-
-<div align="center">
-
-**Running in the MPC Sample emulator**
-
-<img src="docs/images/led-1-running.jpg" alt="ArpeggiGator running on the MPC Sample" width="760">
-
-</div>
-
 > ### ⚠️ Compatibility — read before you insert the card
 >
 > <strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong>
