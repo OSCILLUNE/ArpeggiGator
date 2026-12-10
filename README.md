@@ -46,7 +46,7 @@ A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads. Sampl
 
 </div>
 
-[Installation](#installation) · [Interface](#interface-tree) · [Shortcuts](#shortcuts) · [Parameters](#parameters) · [Modes](#modes) · [Procedures](#procedures) · [Download](#download)
+[Installation](#installation) · [How to launch](#how-to-launch-arpeggigator) · [Interface](#interface-tree) · [Shortcuts](#shortcuts) · [Parameters](#parameters) · [Modes](#modes) · [Procedures](#procedures) · [Download](#download)
 
 ---
 
@@ -252,6 +252,25 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 **Already using another mod?** ArpeggiGator's `autorun/` folder and root `autorun.sh` replace previous autorun files on that card; do **not** merge mods. Running multiple autorun mods together is not supported or verified.
 
 **Uninstall / restore:** power off the MPC, remove the ArpeggiGator card or restore your backed-up `autorun/` folder (leaving `MPC-Sample/` intact), and reboot.
+
+## How to launch ArpeggiGator
+
+1. **Open ArpeggiGator:** after installing, press **SAMPLE**, then **16 LEVELS**. **Hold SHIFT** to reveal the ArpeggiGator controls above the waveform.
+2. **Orbitator via DATA:** while holding **SHIFT**, press the **DATA knob** to open Engine Library. Release SHIFT, turn DATA to **ORBITATOR (5/9)**, then press DATA to select.
+3. **Bombardino via B1:** with the library closed, keep **SHIFT** held and tap **B1** (the left button above the screen) to cycle engines. Starting from **OFF**, tap B1 **nine times** to reach **BOMBARDINO**. Release SHIFT and play a pad.
+
+The first GIF shows the **1.4.0.8** Developer Mode and autorun prompts. On **1.3.0.12**, the SD-card autorun loads at boot without Developer Mode. The two engine shortcuts are the same.
+
+<p align="center">
+<a href="docs/assets/quick-start/01-developer-mode-autorun.gif"><img src="docs/assets/quick-start/01-developer-mode-autorun.gif" alt="Developer Mode and autorun (firmware 1.4.0.8)" width="49%"></a>
+<a href="docs/assets/quick-start/02-orbitator-data.gif"><img src="docs/assets/quick-start/02-orbitator-data.gif" alt="Orbitator using SHIFT and the DATA knob on the MPC Sample" width="49%"></a>
+</p>
+
+<p align="center">
+<a href="docs/assets/quick-start/03-bombardino-shift-b1.gif"><img src="docs/assets/quick-start/03-bombardino-shift-b1.gif" alt="Bombardino using SHIFT and the left screen button, B1, on the MPC Sample" width="99%"></a>
+</p>
+
+*Recorded in the MPC Sample emulator. Full-panel artwork: Virtual MPC Sample by orrpunk-art ([MIT license](docs/assets/quick-start/LICENSE-virtual-mpc-sample.txt)).*
 
 ## Preview
 

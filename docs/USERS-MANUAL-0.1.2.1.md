@@ -6,6 +6,8 @@
 - `arpeggigator-v0.1.2.1.zip` (`356,598` bytes, 8 entries): `8dc93dbb8f487ce78c47e887f5c94a6d733781a03bd53927da1bc063201e31cc`
 - `arpeggigator-v0.1.2.1-lab.so` (`677,512` bytes, emulator / QA-DEV only): `772910c98267d16c10a94602107585fdda245e8d6cd677e31788f59c21fd69cc`
 
+**New here?** [How to launch ArpeggiGator](#how-to-launch-arpeggigator) (three short GIFs).
+
 **Archived manual:** [`USERS-MANUAL-0.1.1.3.md`](USERS-MANUAL-0.1.1.3.md) (previous **1.3.0.12-only** build; retained for historical reference).
 **Active releases supported by documentation:** `v0.1.2.1` (latest / default, `1.4.0.8 + 1.3.0.12`), `v0.1.1.3` (previous, `1.3.0.12 only`), `v0.0.7.12` (stable, `1.3.0.12 only`).
 
@@ -57,6 +59,25 @@
 7. **If running firmware `1.3.0.12`:**
    - `autorun/autorun.sh` executes automatically during boot with no extra Developer Mode toggle needed.
 8. Open **Sample -> 16 Levels** and hold **SHIFT** to confirm `v0.1.2.1` on **B2** and `FW 1.3.0.12` or `FW 1.4.0.8` on **B3**.
+
+### How to launch ArpeggiGator
+
+1. **Open ArpeggiGator:** after installing, press **SAMPLE**, then **16 LEVELS**. **Hold SHIFT** to reveal the ArpeggiGator controls above the waveform.
+2. **Orbitator via DATA:** while holding **SHIFT**, press the **DATA knob** to open Engine Library. Release SHIFT, turn DATA to **ORBITATOR (5/9)**, then press DATA to select.
+3. **Bombardino via B1:** with the library closed, keep **SHIFT** held and tap **B1** (the left button above the screen) to cycle engines. Starting from **OFF**, tap B1 **nine times** to reach **BOMBARDINO**. Release SHIFT and play a pad.
+
+The first GIF shows the **1.4.0.8** Developer Mode and autorun prompts. On **1.3.0.12**, the SD-card autorun loads at boot without Developer Mode. The two engine shortcuts are the same.
+
+<p align="center">
+<a href="assets/quick-start/01-developer-mode-autorun.gif"><img src="assets/quick-start/01-developer-mode-autorun.gif" alt="Developer Mode and autorun (firmware 1.4.0.8)" width="49%"></a>
+<a href="assets/quick-start/02-orbitator-data.gif"><img src="assets/quick-start/02-orbitator-data.gif" alt="Orbitator using SHIFT and the DATA knob on the MPC Sample" width="49%"></a>
+</p>
+
+<p align="center">
+<a href="assets/quick-start/03-bombardino-shift-b1.gif"><img src="assets/quick-start/03-bombardino-shift-b1.gif" alt="Bombardino using SHIFT and the left screen button, B1, on the MPC Sample" width="99%"></a>
+</p>
+
+*Recorded in the MPC Sample emulator. Full-panel artwork: Virtual MPC Sample by orrpunk-art ([MIT license](assets/quick-start/LICENSE-virtual-mpc-sample.txt)).*
 
 ---
 
