@@ -4,7 +4,7 @@
 
 **AKAI MPC Sample modding, arpeggiator tools and live techno jams.**
 
-[ArpeggiGator](https://github.com/OSCILLUNE/ArpeggiGator) · [User manual](https://oscillune.github.io/ArpeggiGator/) · [YouTube](https://www.youtube.com/@oscillune)
+[ArpeggiGator](https://github.com/OSCILLUNE/ArpeggiGator) · [Project website](https://oscillune.github.io/ArpeggiGator/) · [User Manual](https://oscillune.github.io/ArpeggiGator/user-manual.html) · [YouTube](https://www.youtube.com/@oscillune)
 
 [♥ Sponsor on GitHub](https://github.com/sponsors/OSCILLUNE) · [☕ Ko-fi](https://ko-fi.com/arpeggigator)
 
@@ -24,7 +24,7 @@ firmware-guarded SD-card autorun with volatile `/run` runtime setup + `ExecStopP
 - [v0.1.2.1 release — latest / default (universal 1.4.0.8 + 1.3.0.12 SD-card ZIP + emulator .so)](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.2.1) (`arpeggigator-v0.1.2.1.zip`: `8dc93dbb8f487ce78c47e887f5c94a6d733781a03bd53927da1bc063201e31cc`; `-lab.so`: `772910c98267d16c10a94602107585fdda245e8d6cd677e31788f59c21fd69cc`)
 - [v0.1.1.3 release — previous (1.3.0.12 only)](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.1.3)
 - [v0.0.7.12 release — stable (1.3.0.12 only)](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12)
-- [User manual / website](https://oscillune.github.io/ArpeggiGator/)
+- [Project website](https://oscillune.github.io/ArpeggiGator/) · [User Manual](https://oscillune.github.io/ArpeggiGator/user-manual.html)
 
 **BETA software** — verified in both 1.4.0.8 and 1.3.0.12 QA emulators (`205/205` unit tests, `20/20` package verifier) and confirmed on physical AKAI MPC Sample hardware. Back up your entire original SD card and all projects before installing.
 

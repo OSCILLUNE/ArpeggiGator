@@ -18,7 +18,7 @@
 
 **Stable: [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.0.7.12)** — verified 0.0.7.x build (**firmware 1.3.0.12 only**; `116/116` unit tests passed in both feature modes).
 
-**[User manual (v0.1.2.1)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.2.1.md)** · **[Archived manual (v0.1.1.3)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
+**[Project website](https://oscillune.github.io/ArpeggiGator/)** · **[User Manual (v0.1.2.1)](https://oscillune.github.io/ArpeggiGator/user-manual.html)** · **[Archived manual (v0.1.1.3)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
 
 ❤️ SPONSOR: <a href="https://github.com/sponsors/OSCILLUNE"><img src="assets/github-red.svg" alt="GITHUB" width="62" height="16"></a> / <a href="https://ko-fi.com/arpeggigator"><img src="assets/kofi-red.svg" alt="KOFI" width="39" height="16"></a> ☕
 
@@ -336,7 +336,7 @@ ArpeggiGator is licensed **GPL-3.0** (`GPL-3.0-only`); see [LICENSE](LICENSE). T
 
 ## Development notes
 
-Interested in the implementation? See the [changelog](CHANGELOG.md) and the [user manual](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.2.1.md).
+Interested in the implementation? See the [changelog](CHANGELOG.md) and the [User Manual](https://oscillune.github.io/ArpeggiGator/user-manual.html).
 
 ## Contact
 

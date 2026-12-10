@@ -6,6 +6,8 @@
 - `arpeggigator-v0.1.2.1.zip` (`356,598` bytes, 8 entries): `8dc93dbb8f487ce78c47e887f5c94a6d733781a03bd53927da1bc063201e31cc`
 - `arpeggigator-v0.1.2.1-lab.so` (`677,512` bytes, emulator / QA-DEV only): `772910c98267d16c10a94602107585fdda245e8d6cd677e31788f59c21fd69cc`
 
+**[Project website](https://oscillune.github.io/ArpeggiGator/)** · **[Web version of this manual](https://oscillune.github.io/ArpeggiGator/user-manual.html)**
+
 **New here?** [How to launch ArpeggiGator](#how-to-launch-arpeggigator) (three short GIFs).
 
 **Archived manual:** [`USERS-MANUAL-0.1.1.3.md`](USERS-MANUAL-0.1.1.3.md) (previous **1.3.0.12-only** build; retained for historical reference).
