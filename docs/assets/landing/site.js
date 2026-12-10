@@ -34,12 +34,12 @@
   document.querySelectorAll('.clip a').forEach(link => {
     const img = link.querySelector('img');
     const label = link.querySelector('.play-state');
-    const poster = img.getAttribute('src');
+    const poster = img.dataset.poster;
     const name = link.dataset.name;
-    let playing = false;
+    let playing = true;
     link.setAttribute('role','button');
-    link.setAttribute('aria-pressed','false');
-    link.setAttribute('aria-label','Play ' + name);
+    link.setAttribute('aria-pressed','true');
+    link.setAttribute('aria-label','Stop ' + name);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
