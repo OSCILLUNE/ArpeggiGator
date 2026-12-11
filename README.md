@@ -32,9 +32,9 @@
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=w7ebgwLG84c"><img src="https://i.ytimg.com/vi/w7ebgwLG84c/hqdefault.jpg" alt="A Linux Terminal on the AKAI MPC Sample - SampleTERM 0.2.0 Firmware Mod" width="180"><br><sub>A Linux Terminal on the AKAI MPC Sample - SampleTERM 0</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=WHD6Q6r-1NM"><img src="https://i.ytimg.com/vi/WHD6Q6r-1NM/hqdefault.jpg" alt="MPC Sample Firmware Mod: ArpeggiGator Mutator Goes WILD" width="180"><br><sub>MPC Sample Firmware Mod: ArpeggiGator Mutator Goes WIL</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=PHN8SQx8KAM"><img src="https://i.ytimg.com/vi/PHN8SQx8KAM/hqdefault.jpg" alt="I Typed Linux Commands on Drum Pads - SampleTERM MOD for AKAI MPC Sample" width="180"><br><sub>I Typed Linux Commands on Drum Pads - SampleTERM MOD f</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=n2_qzu91D9s"><img src="https://i.ytimg.com/vi/n2_qzu91D9s/hqdefault.jpg" alt="AKAI MPC Sample MOD: Linux Terminal with Root Access - SampleTERM" width="180"><br><sub>AKAI MPC Sample MOD: Linux Terminal with Root Access -</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 
