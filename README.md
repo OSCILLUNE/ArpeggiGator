@@ -40,7 +40,7 @@
 
 ## Also by OSCILLUNE: SampleTERM
 
-<a href="https://github.com/OSCILLUNE/SampleTERM#readme"><img src="https://oscillune.github.io/SampleTERM/assets/sampleterm-banner.webp" width="360" alt="SampleTERM by OSCILLUNE"></a>
+<a href="https://github.com/OSCILLUNE/SampleTERM#readme"><img src="https://oscillune.github.io/SampleTERM/assets/sampleterm-banner.webp?v=wordmark" width="360" alt="SampleTERM by OSCILLUNE"></a>
 
 A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads. SampleTERM requires firmware **1.4.0.8** with official Developer Mode.
 
