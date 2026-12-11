@@ -32,9 +32,9 @@
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=WHD6Q6r-1NM"><img src="https://i.ytimg.com/vi/WHD6Q6r-1NM/hqdefault.jpg" alt="MPC Sample Firmware Mod: ArpeggiGator Mutator Goes WILD" width="180"><br><sub>MPC Sample Firmware Mod: ArpeggiGator Mutator Goes WIL</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=PHN8SQx8KAM"><img src="https://i.ytimg.com/vi/PHN8SQx8KAM/hqdefault.jpg" alt="I Typed Linux Commands on Drum Pads - SampleTERM MOD for AKAI MPC Sample" width="180"><br><sub>I Typed Linux Commands on Drum Pads - SampleTERM MOD f</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=n2_qzu91D9s"><img src="https://i.ytimg.com/vi/n2_qzu91D9s/hqdefault.jpg" alt="AKAI MPC Sample MOD: Linux Terminal with Root Access - SampleTERM" width="180"><br><sub>AKAI MPC Sample MOD: Linux Terminal with Root Access -</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=T52krsVKHVw"><img src="https://i.ytimg.com/vi/T52krsVKHVw/hqdefault.jpg" alt="T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for Firmware 1.3 &amp; 1.4" width="180"><br><sub>T-Rex Chases ArpeggiGator! - AKAI MPC Sample Mod for F</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 
