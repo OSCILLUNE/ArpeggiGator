@@ -32,9 +32,9 @@
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=Bq7ApBqtvuQ"><img src="https://i.ytimg.com/vi/Bq7ApBqtvuQ/hqdefault.jpg" alt="AUTOKRATOR Takes Command - ArpeggiGator MOD Test on AKAI MPC Sample" width="180"><br><sub>AUTOKRATOR Takes Command - ArpeggiGator MOD Test on AK</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=32nKuhNAqqU"><img src="https://i.ytimg.com/vi/32nKuhNAqqU/hqdefault.jpg" alt="T-REX Hunts for Patterns - ArpeggiGator Firmware MOD Test on AKAI MPC Sample" width="180"><br><sub>T-REX Hunts for Patterns - ArpeggiGator Firmware MOD T</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=Q-18Z4lTwHw"><img src="https://i.ytimg.com/vi/Q-18Z4lTwHw/hqdefault.jpg" alt="An AI Agent Ran My MPC Sample - SampleTERM 0.2.0 AKAI Firmware Mod" width="180"><br><sub>An AI Agent Ran My MPC Sample - SampleTERM 0.2.0 AKAI </sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=QSxI6hL1ys0"><img src="https://i.ytimg.com/vi/QSxI6hL1ys0/hqdefault.jpg" alt="SampleTERM Mod Big Update: Admin Shell with SampleCHECK for AKAI MPC Sample" width="180"><br><sub>SampleTERM Mod Big Update: Admin Shell with SampleCHEC</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 
