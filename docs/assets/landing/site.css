@@ -32,3 +32,7 @@ h1,h2,h3,p,figure{margin-top:0}h1,h2,h3{line-height:1.07;letter-spacing:-.043em}
 
 /* Gator & Friends artwork cards */
 @media (min-width: 801px) { .feature-grid.creature-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Keep the gap between the two studio projects compact, without changing outer section spacing. */
+#emupler.side-project{padding-bottom:clamp(14px,1.8vw,22px)}
+#emupler.side-project + #sampleterm.side-project{padding-top:clamp(14px,1.8vw,22px)}
