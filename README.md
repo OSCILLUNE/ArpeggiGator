@@ -38,6 +38,8 @@
 </tr></table>
 <!-- YT-WIDGET:END -->
 
+</div>
+
 ## Also by OSCILLUNE
 
 <table>
@@ -58,8 +60,6 @@
 <td align="center"><a href="https://github.com/OSCILLUNE/emupler">GitHub ↗</a></td>
 </tr>
 </table>
-
-</div>
 
 [Installation](#installation) · [How to launch](#how-to-launch-arpeggigator) · [Interface](#interface-tree) · [Shortcuts](#shortcuts) · [Parameters](#parameters) · [Modes](#modes) · [Procedures](#procedures) · [Download](#download)
 
