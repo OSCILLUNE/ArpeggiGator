@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="48" viewBox="0 0 270 48" role="img" aria-labelledby="title">
+<title id="title">Open the ArpeggiGator project website</title>
+<rect x="1" y="1" width="268" height="46" rx="8" fill="#241035" stroke="#d986fc" stroke-width="2"/>
+<rect x="2" y="2" width="5" height="44" rx="2" fill="#ffd46a"/>
+<text x="20" y="21" fill="#ffd46a" font-family="ui-monospace,Menlo,monospace" font-size="12" font-weight="700" letter-spacing="1.1">PROJECT WEBSITE</text>
+<text x="20" y="36" fill="#f3e7fb" font-family="system-ui,sans-serif" font-size="11">Nine engines · demos · downloads</text>
+<path d="M239 30l11-11m-8 0h8v8" fill="none" stroke="#ffd46a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

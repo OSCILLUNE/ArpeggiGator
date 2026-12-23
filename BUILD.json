@@ -1,0 +1,8 @@
+{
+  "product": "ArpeggiGator",
+  "public_version": "0.1.3",
+  "build_version": "0.1.3.0",
+  "cargo_abi_compatibility_version": "0.0.7-4",
+  "runtime_sha256": "c36f4bd7d4591425591747d61f81eb0b309e7ede9f98ba4274406f337a27d81a",
+  "status": "private candidate; exact hardware test and publication pending"
+}
