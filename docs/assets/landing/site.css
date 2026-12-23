@@ -40,3 +40,6 @@ h1,h2,h3,p,figure{margin-top:0}h1,h2,h3{line-height:1.07;letter-spacing:-.043em}
 /* Match the compact spacing between adjacent studio projects. */
 #sampleterm.side-project{padding-bottom:clamp(14px,1.8vw,22px)}
 #sampleterm.side-project + #atb.side-project{padding-top:clamp(14px,1.8vw,22px)}
+
+/* Keep Antonio at SampleTERM card height while retaining the canonical cover. */
+#atb.side-project img{aspect-ratio:3/2;object-fit:cover;object-position:center 25%}
