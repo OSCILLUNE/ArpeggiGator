@@ -36,3 +36,7 @@ h1,h2,h3,p,figure{margin-top:0}h1,h2,h3{line-height:1.07;letter-spacing:-.043em}
 /* Keep the gap between the two studio projects compact, without changing outer section spacing. */
 #emupler.side-project{padding-bottom:clamp(14px,1.8vw,22px)}
 #emupler.side-project + #sampleterm.side-project{padding-top:clamp(14px,1.8vw,22px)}
+
+/* Match the compact spacing between adjacent studio projects. */
+#sampleterm.side-project{padding-bottom:clamp(14px,1.8vw,22px)}
+#sampleterm.side-project + #atb.side-project{padding-top:clamp(14px,1.8vw,22px)}

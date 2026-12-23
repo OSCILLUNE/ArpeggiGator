@@ -44,8 +44,8 @@
 
 <table>
 <tr>
-<td align="center" width="50%"><a href="https://oscillune.github.io/SampleTERM/"><img src="https://oscillune.github.io/SampleTERM/assets/sampleterm-banner.webp?v=wordmark" width="320" alt="SampleTERM"></a></td>
-<td align="center" width="50%"><a href="https://oscillune.github.io/emupler/"><img src="https://raw.githubusercontent.com/OSCILLUNE/SampleTERM/main/docs/assets/emupler-related.webp" width="320" alt="EMUPLER"></a></td>
+<td align="center" width="50%"><a href="https://oscillune.github.io/SampleTERM/"><img src="https://raw.githubusercontent.com/OSCILLUNE/SampleTERM/main/docs/assets/sampleterm-banner.webp" height="180" alt="SampleTERM"></a></td>
+<td align="center" width="50%"><a href="https://oscillune.github.io/emupler/"><img src="https://raw.githubusercontent.com/OSCILLUNE/emupler/main/media/emupler-catalog-cover.png" height="180" alt="EMUPLER"></a></td>
 </tr>
 <tr>
 <td align="center">A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads. SampleTERM requires firmware <strong>1.4.0.8</strong> with official Developer Mode.</td>
