@@ -5,8 +5,8 @@
 **Current release:** v0.1.3; earlier releases and their screenshots are historical.
 **Cargo manifest version:** `0.0.7-4` (unchanged); the on-device information readout shows the installed build label.
 **Release assets & SHA-256:**
-- `arpeggigator-v0.1.3.zip` (`356,394` bytes, 8 entries): `0f64afdd829da8ae6c947c68523334700fd0d7cf86f1e9fd19bfb54d14095cd6`
-- `arpeggigator-v0.1.3-lab.so` (`677,512` bytes, emulator / QA-DEV only): `d256f5ad333c03b07254d517c45fc661e1294f0885ab274001af673f2d239b69`
+- `arpeggigator-v0.1.3.zip` (`357,759` bytes, 8 entries): `62deb33ac83616a0cc3ca965fa9752236734336428b978b981078c0309fade50`
+- `arpeggigator-v0.1.3-lab.so` (`685,352` bytes, emulator / QA-DEV only): `c36f4bd7d4591425591747d61f81eb0b309e7ede9f98ba4274406f337a27d81a`
 
 **[Project website](https://oscillune.github.io/ArpeggiGator/)** · **[Web version of this manual](https://oscillune.github.io/ArpeggiGator/user-manual.html)**
 
@@ -43,7 +43,7 @@
 ### Steps
 1. **Back up your entire original SD card and projects** to your computer. Do **not** delete your `MPC-Sample/` folder.
 2. Back up and remove any old `autorun/` folder or root `autorun.sh` from the SD card (do not merge multiple mods).
-3. Download **`arpeggigator-v0.1.3.zip`** and verify its SHA-256 (`shasum -a 256 arpeggigator-v0.1.3.zip` -> `0f64afdd829da8ae6c947c68523334700fd0d7cf86f1e9fd19bfb54d14095cd6`).
+3. Download **`arpeggigator-v0.1.3.zip`** and verify its SHA-256 (`shasum -a 256 arpeggigator-v0.1.3.zip` -> `62deb33ac83616a0cc3ca965fa9752236734336428b978b981078c0309fade50`).
    - Do **not** put `arpeggigator-v0.1.3-lab.so` onto the SD card; `.so` is for emulator / QA-DEV only.
 4. **Extract ALL 8 entries from the ZIP directly to the ROOT of the SD card:**
    - `autorun/arpeggigator.so`

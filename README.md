@@ -14,17 +14,13 @@
 
 <strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong>
 
-**Previous tested build: [v0.1.2.1](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3)** — universal dual-firmware release (`1.4.0.8` + `1.3.0.12`), one `.zip` and one `.so`, `SHIFT+B3` firmware readout, `1.4` Developer Mode root `autorun.sh` + `1.3` `autorun/`, `pads-off` + `ExecStopPost` cleanup; `205/205` unit tests (`cargo test --all-targets --locked`), `114+1` SDK tests, `20/20` verifier checks, verified on QA emulators (`1.3` + `1.4`) and confirmed on physical MPC Sample hardware.
+**Latest public release: [v0.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3)** (on-device build `0.1.3.0`) — universal dual-firmware package for 1.4.0.8 and 1.3.0.12. This exact build launched on physical MPC Sample firmware 1.4.0.8; earlier dual-firmware QA is documented below. Code and packaging cleanup; the engines and controls are unchanged.
 
-**Previous: [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3)** — nine-engine release with BOMBARDINO (**firmware 1.3.0.12 only**; `201/201` unit tests passed in both feature modes).
-
-**Stable: [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3)** — verified 0.0.7.x build (**firmware 1.3.0.12 only**; `116/116` unit tests passed in both feature modes).
-
-**[Project website](https://oscillune.github.io/ArpeggiGator/)** · **[User Manual (v0.1.2.1)](https://oscillune.github.io/ArpeggiGator/user-manual.html)** · **[Archived manual (v0.1.1.3)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
+**[Project website](https://oscillune.github.io/ArpeggiGator/)** · **[Current User Manual (v0.1.3)](https://oscillune.github.io/ArpeggiGator/user-manual.html)** · **[Archived manual (v0.1.1.3)](https://github.com/OSCILLUNE/ArpeggiGator/blob/main/docs/USERS-MANUAL-0.1.1.3.md)**
 
 ❤️ SPONSOR: <a href="https://github.com/sponsors/OSCILLUNE"><img src="assets/github-red.svg" alt="GITHUB" width="62" height="16"></a> / <a href="https://ko-fi.com/oscillune"><img src="assets/kofi-red.svg" alt="KOFI" width="39" height="16"></a> ☕
 
-**<span style="color:#2563eb">DOWNLOAD</span>** — see the [Download](#download) section: **v0.1.2.1** (previous baseline), **v0.1.1.3** (previous, 1.3.0.12 only) and **v0.0.7.12** (stable, 1.3.0.12 only), each with an SD-card `.zip` and a separate emulator `.so`.
+**<span style="color:#2563eb">DOWNLOAD</span>** — [v0.1.3 SD-card ZIP and emulator .so](#download), with corresponding source, licenses and SHA-256 checksums. Earlier builds are historical and are not offered for download.
 
 ❤️ SPONSOR: <a href="https://github.com/sponsors/OSCILLUNE"><img src="assets/github-red.svg" alt="GITHUB" width="62" height="16"></a> / <a href="https://ko-fi.com/oscillune"><img src="assets/kofi-red.svg" alt="KOFI" width="39" height="16"></a> ☕
 
@@ -97,7 +93,7 @@ MPC Sample (firmware)
         └── [SHIFT held OR engine enabled] → ArpeggiGator overlay
             ├── left: animation (a different gator for each mode)
             ├── top right: MODE + parameters + RATE + HOLD
-            └── bottom: B1 / B2 / B3 captions (only while SHIFT is held; Off shows v0.1.2.1 and FW version)
+            └── bottom: B1 / B2 / B3 captions (only while SHIFT is held; Off shows v0.1.3.0 and FW version)
 ```
 
 **SHIFT + DATA / ENGINE LIBRARY** (a second, independent menu tree):
@@ -132,8 +128,8 @@ All shortcuts work **only in 16 Levels** (exceptions: STOP and PLAY).
 | Button | Without SHIFT | With SHIFT |
 |:--|:--|:--|
 | **B1** (SCREEN 1) | — | **Change mode**: Off → ARPEGGIATOR → MELODY → MUTATOR → ACCORDATOR → ORBITATOR → AUTOKRATOR → ROTATOR → T-REX → BOMBARDINO → Off |
-| **B2** (SCREEN 2) | — | **Parameter 1** — depends on the mode; in **Off** the B2 cell shows `v0.1.2.1` |
-| **B3** (SCREEN 3) | — | **Parameter 2** — depends on the mode; in **Off** (`v0.1.2.1`) the B3 cell shows the detected firmware (`FW 1.3.0.12` or `FW 1.4.0.8`); **CANCEL** when ENGINE LIBRARY is open |
+| **B2** (SCREEN 2) | — | **Parameter 1** — depends on the mode; in **Off** the B2 cell shows `v0.1.3.0` |
+| **B3** (SCREEN 3) | — | **Parameter 2** — depends on the mode; in **Off** (`v0.1.3.0`) the B3 cell shows the detected firmware (`FW 1.3.0.12` or `FW 1.4.0.8`); **CANCEL** when ENGINE LIBRARY is open |
 | **DATA** (knob) | turn = **RATE**, press = **HOLD on/off** | press = **open the ENGINE LIBRARY**, turn = **browse**, press = **select** |
 | **16 LEVELS** | enter/exit the view | does not exit the view |
 | **PAD 1…16** | feeds notes into the engine | firmware shortcut (`PAD 8` opens **MIDI Config** on 1.4.x), not a note |
@@ -243,7 +239,7 @@ The three **B** buttons are the soft keys immediately above the MPC display.
 
 ## Procedures
 
-1. **Enable the mod:** go to **Sample**, open **16 LEVELS** and hold **SHIFT** — the softkey captions and the overlay appear. In **Off** (`v0.1.2.1`), **B2** shows `v0.1.2.1`, **B3** shows `FW 1.3.0.12` or `FW 1.4.0.8`, and the right panel shows `SHIFT + DATA: MENU`. Use **SHIFT + B1** to pick a mode and **SHIFT + B2/B3** for its parameters.
+1. **Enable the mod:** go to **Sample**, open **16 LEVELS** and hold **SHIFT** — the softkey captions and the overlay appear. In **Off**, **B2** shows `v0.1.3.0`, **B3** shows `FW 1.3.0.12` or `FW 1.4.0.8`, and the right panel shows `SHIFT + DATA: MENU`. Use **SHIFT + B1** to pick a mode and **SHIFT + B2/B3** for its parameters.
 2. **Choose a module with the ENGINE LIBRARY:** in 16 Levels hold **SHIFT** and press **DATA** — the menu opens on the current module (cursor `0/9…9/9`). Turn **DATA** to browse; the engine and audio stay unchanged. Press **DATA** to select and close, or press **B3** to cancel — B3 closes the menu without changing the engine or parameter. Leaving 16 Levels or a double STOP also dismisses the menu.
 3. **HOLD and notes:** press **DATA** to toggle HOLD. In melodic/generative modes a tapped pad becomes a latch (green) and a new pad takes over the voice. In ARPEGGIATOR, HOLD XORs pad bits. Press DATA again to clear the latches and turn HOLD off.
 4. **Freeze (MUTATOR):** hold SHIFT and tap **B3** to toggle `FRZ ON/OFF`; subsequent loops play identically.
@@ -291,9 +287,9 @@ The first GIF shows the **1.4.0.8** Developer Mode and autorun prompts. On **1.3
 >
 > <strong style="color:#dc2626">NEW! Now works on BOTH AKAI MPC Sample firmware 1.4 (1.4.0.8) and 1.3 (1.3.0.12) in one universal package!</strong>
 >
-> **TESTED (`v0.1.2.1`):** Developed and verified (`205/205` unit tests via `cargo test --all-targets --locked`, `114+1` SDK tests, `20/20` `scripts/verify-v070.py` package integrity/safety checks) in BOTH QA emulator environments (**1.4.0.8** guard `2b1ce171e951c90bf08cf375d7db9065f1782745b07a436bb2d22fdaabba0af0` and **1.3.0.12** guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f` — `130x` stress runs, `30 fps` LCD animation, native audio, `5 min` stability) AND confirmed working on physical AKAI MPC Sample hardware. Ships as a single `native-audio` universal build with runtime firmware detection, `autorun/pads-off.sh` and `ExecStopPost=-/run/arpeggigator-pads-off.sh`.
+> **HISTORICAL QA (`v0.1.2.1`):** Developed and verified (`205/205` unit tests via `cargo test --all-targets --locked`, `114+1` SDK tests, `20/20` `scripts/verify-v070.py` package integrity/safety checks) in BOTH QA emulator environments (**1.4.0.8** guard `2b1ce171e951c90bf08cf375d7db9065f1782745b07a436bb2d22fdaabba0af0` and **1.3.0.12** guard `44507c7a7d3029c411b2e3780ea286ca3e08b7e3ffd7b5047d52f73bf5299d1f` — `130x` stress runs, `30 fps` LCD animation, native audio, `5 min` stability) AND confirmed working on physical AKAI MPC Sample hardware. Ships as a single `native-audio` universal build with runtime firmware detection, `autorun/pads-off.sh` and `ExecStopPost=-/run/arpeggigator-pads-off.sh`.
 >
-> **TESTED (`v0.1.1.3` and `v0.0.7.12`):** **1.3.0.12 only** (`201/201` unit tests for `v0.1.1.3`; `116/116` unit tests for `v0.0.7.12`; `v0.1.1.3` hardware status was field-reported as INFERRED and carries an emulator-only LCD animation repaint issue note — upgrade to `v0.1.2.1`).
+> **HISTORICAL QA (`v0.1.1.3` and `v0.0.7.12`):** **1.3.0.12 only** (`201/201` unit tests for `v0.1.1.3`; `116/116` unit tests for `v0.0.7.12`; `v0.1.1.3` hardware status was field-reported as INFERRED and carries an emulator-only LCD animation repaint issue note — resolved in the later dual-firmware baseline v0.1.2.1).
 >
 > **NOT TESTED:** **No other firmware version** besides `1.4.0.8` and `1.3.0.12`, **no other MPC model**, and **no other operating system or environment** has been tested. Compatibility outside the tested AKAI MPC Sample `1.4.0.8` / `1.3.0.12` + emulator environments is unknown and unverified.
 >
@@ -317,11 +313,12 @@ Get **v0.1.3** for AKAI MPC Sample. The SD-card ZIP is designed for firmware **1
 
 | Version | Status | Summary | Tag |
 |:--|:--|:--|:--|
-| **v0.1.2.1** | **previous baseline** | Universal dual-firmware release (`1.4.0.8` + `1.3.0.12`), one `.zip` + one `.so`, `SHIFT+B3` firmware readout, `1.4` root `autorun.sh`, `pads-off` + `ExecStopPost`; `205/205` unit tests (`cargo test --all-targets --locked`), `114+1` SDK tests, `20/20` verifier checks, QA `1.3` + `1.4` + physical MPC verified. | [v0.1.2.1](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3) |
-| v0.1.1.3 | previous | BOMBARDINO engine and approved UI/panel changes (**1.3.0.12 only**); `201/201` unit tests in both feature modes. | [v0.1.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3) |
-| v0.0.7.12 | stable | Verified 0.0.7.x build (**1.3.0.12 only**); `116/116` unit tests in both feature modes. | [v0.0.7.12](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3) |
+| **v0.1.3** | **current** | Code and packaging cleanup; on-device v0.1.3.0, exact build launched on physical firmware 1.4.0.8. | [v0.1.3](https://github.com/OSCILLUNE/ArpeggiGator/releases/tag/v0.1.3) |
+| **v0.1.2.1** | **previous baseline** | Universal dual-firmware release (`1.4.0.8` + `1.3.0.12`), one `.zip` + one `.so`, `SHIFT+B3` firmware readout, `1.4` root `autorun.sh`, `pads-off` + `ExecStopPost`; `205/205` unit tests (`cargo test --all-targets --locked`), `114+1` SDK tests, `20/20` verifier checks, QA `1.3` + `1.4` + physical MPC verified. | Historical — not available for download |
+| v0.1.1.3 | previous | BOMBARDINO engine and approved UI/panel changes (**1.3.0.12 only**); `201/201` unit tests in both feature modes. | Historical — not available for download |
+| v0.0.7.12 | historical stable build | Verified 0.0.7.x build (**1.3.0.12 only**); `116/116` unit tests in both feature modes. | Historical — not available for download |
 
-Full release notes: [CHANGELOG.md](CHANGELOG.md). Note: `Cargo.toml` / `Cargo.lock` keep package version `0.0.7-4` while the shipped firmware release / UI label (`VERSION_LABEL`) is `v0.1.2.1`.
+Full release notes: [CHANGELOG.md](CHANGELOG.md). Note: `Cargo.toml` / `Cargo.lock` keep package version `0.0.7-4` while the public release is v0.1.3 and the on-device build label is `v0.1.3.0`.
 
 ## License annotation
 
