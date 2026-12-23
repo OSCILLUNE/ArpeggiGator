@@ -38,13 +38,26 @@
 </tr></table>
 <!-- YT-WIDGET:END -->
 
-## Also by OSCILLUNE: SampleTERM
+## Also by OSCILLUNE
 
-<a href="https://github.com/OSCILLUNE/SampleTERM#readme"><img src="https://oscillune.github.io/SampleTERM/assets/sampleterm-banner.webp?v=wordmark" width="360" alt="SampleTERM by OSCILLUNE"></a>
-
-A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads. SampleTERM requires firmware **1.4.0.8** with official Developer Mode.
-
-[SampleTERM README ↗](https://github.com/OSCILLUNE/SampleTERM#readme) · [Project site and download ↗](https://oscillune.github.io/SampleTERM/)
+<table>
+<tr>
+<td align="center" width="50%"><a href="https://oscillune.github.io/SampleTERM/"><img src="https://oscillune.github.io/SampleTERM/assets/sampleterm-banner.webp?v=wordmark" width="320" alt="SampleTERM"></a></td>
+<td align="center" width="50%"><a href="https://oscillune.github.io/emupler/"><img src="https://raw.githubusercontent.com/OSCILLUNE/SampleTERM/main/docs/assets/emupler-related.webp" width="320" alt="EMUPLER"></a></td>
+</tr>
+<tr>
+<td align="center">A Linux terminal for the AKAI MPC Sample. Run Bash and type with the pads. SampleTERM requires firmware <strong>1.4.0.8</strong> with official Developer Mode.</td>
+<td align="center">Retro game launcher and media tools for the AKAI MPC Sample. Load ROMs directly from your SD card.</td>
+</tr>
+<tr>
+<td align="center"><a href="https://oscillune.github.io/SampleTERM/">Website ↗</a></td>
+<td align="center"><a href="https://oscillune.github.io/emupler/">Website ↗</a></td>
+</tr>
+<tr>
+<td align="center"><a href="https://github.com/OSCILLUNE/SampleTERM">GitHub ↗</a></td>
+<td align="center"><a href="https://github.com/OSCILLUNE/emupler">GitHub ↗</a></td>
+</tr>
+</table>
 
 </div>
 
