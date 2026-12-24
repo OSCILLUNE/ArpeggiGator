@@ -44,9 +44,9 @@ firmware-guarded SD-card autorun with volatile `/run` runtime setup + `ExecStopP
 **Latest videos — [OSCILLUNE on YouTube](https://www.youtube.com/@oscillune)**
 
 <table><tr>
+<td align="center"><a href="https://www.youtube.com/watch?v=yvymUBuT83M"><img src="https://i.ytimg.com/vi/yvymUBuT83M/hqdefault.jpg" alt="Now You can play RETRO GAMES on an MPC Sample! - EMUPLER Firmware Mod - PSX, SEGA, Nintendo Emulator" width="180"><br><sub>Now You can play RETRO GAMES on an MPC Sample! - EMUPL</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=h80p32ZJ7UU"><img src="https://i.ytimg.com/vi/h80p32ZJ7UU/hqdefault.jpg" alt="ROTATOR Live Jam - ArpeggiGator MOD Test on AKAI MPC Sample" width="180"><br><sub>ROTATOR Live Jam - ArpeggiGator MOD Test on AKAI MPC S</sub></a></td>
 <td align="center"><a href="https://www.youtube.com/watch?v=jVeKL_7nCDs"><img src="https://i.ytimg.com/vi/jVeKL_7nCDs/hqdefault.jpg" alt="MUTATOR Live Jam - ArpeggiGator MOD Test on AKAI MPC Sample" width="180"><br><sub>MUTATOR Live Jam - ArpeggiGator MOD Test on AKAI MPC S</sub></a></td>
-<td align="center"><a href="https://www.youtube.com/watch?v=Bq7ApBqtvuQ"><img src="https://i.ytimg.com/vi/Bq7ApBqtvuQ/hqdefault.jpg" alt="AUTOKRATOR Takes Command - ArpeggiGator MOD Test on AKAI MPC Sample" width="180"><br><sub>AUTOKRATOR Takes Command - ArpeggiGator MOD Test on AK</sub></a></td>
 </tr></table>
 <!-- YT-WIDGET:END -->
 
