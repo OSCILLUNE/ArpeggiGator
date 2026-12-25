@@ -57,21 +57,6 @@
 </tr>
 </table>
 
-<table align="center">
-<tr>
-<td align="center" width="50%"><a href="https://oscillune.github.io/hit-speed/"><img src="https://raw.githubusercontent.com/OSCILLUNE/hit-speed/main/media/hit-speed-cover.jpeg" height="180" alt="HIT SPEED"></a></td>
-</tr>
-<tr>
-<td align="center">An original PlayStation homebrew arcade racer with five courses, four drivers and an original soundtrack.</td>
-</tr>
-<tr>
-<td align="center"><a href="https://oscillune.github.io/hit-speed/">Website ↗</a></td>
-</tr>
-<tr>
-<td align="center"><a href="https://github.com/OSCILLUNE/hit-speed">GitHub ↗</a></td>
-</tr>
-</table>
-
 [Installation](#installation) · [How to launch](#how-to-launch-arpeggigator) · [Interface](#interface-tree) · [Shortcuts](#shortcuts) · [Parameters](#parameters) · [Modes](#modes) · [Procedures](#procedures) · [Download](#download)
 
 ---
